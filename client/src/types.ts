@@ -45,5 +45,20 @@ export interface ClientRoom {
   phase: Phase;
   roundNo: number;
   hidingEndsAtMs?: number;
+  hidingFreezeAtMs?: number;
   seekingEndsAtMs?: number;
+}
+
+/** Mirror of server isSeeker: Teams mode — the picked seeker's whole team seeks. */
+export function isSeekerInRoom(room: ClientRoom | null | undefined, playerId: string | null | undefined): boolean {
+  if (!room || !playerId) return false;
+  const picked = room.players.find((p) => p.id === room.settings.seekerId);
+  if (room.settings.mode === 'TEAMS') {
+    const team = (picked?.team ?? '').trim().toLowerCase();
+    if (team) {
+      const me = room.players.find((p) => p.id === playerId);
+      return (me?.team ?? '').trim().toLowerCase() === team;
+    }
+  }
+  return room.settings.seekerId === playerId;
 }

@@ -67,6 +67,8 @@ export interface Room {
   roundNo: number;
   /** Freeze+overtime end (hiding) and seeking end, ms epoch. */
   hidingEndsAtMs?: number;
+  /** Hiding freeze instant: already-locked hides cannot change after this. */
+  hidingFreezeAtMs?: number;
   seekingEndsAtMs?: number;
   ownerId: string;
   createdAtMs: number;
@@ -86,6 +88,7 @@ export interface ClientRoom {
   phase: Phase;
   roundNo: number;
   hidingEndsAtMs?: number;
+  hidingFreezeAtMs?: number;
   seekingEndsAtMs?: number;
 }
 
@@ -99,22 +102,34 @@ export interface RegionPreset {
   id: string;
   label: string;
   scale: RoomSettings['mapScale'];
+  /** Bounding box hides must fall inside (server-enforced in setHide). */
+  bounds: { minLat: number; maxLat: number; minLng: number; maxLng: number };
 }
 
+const WORLD_BOUNDS = { minLat: -90, maxLat: 90, minLng: -180, maxLng: 180 };
+
 export const REGION_PRESETS: RegionPreset[] = [
-  { id: 'world', label: 'World', scale: 'WORLD' },
-  { id: 'europe', label: 'Europe', scale: 'CONTINENT' },
-  { id: 'asia', label: 'Asia', scale: 'CONTINENT' },
-  { id: 'north-america', label: 'North America', scale: 'CONTINENT' },
-  { id: 'africa', label: 'Africa', scale: 'CONTINENT' },
-  { id: 'united-states', label: 'United States', scale: 'COUNTRY' },
-  { id: 'france', label: 'France', scale: 'COUNTRY' },
-  { id: 'japan', label: 'Japan', scale: 'COUNTRY' },
-  { id: 'brazil', label: 'Brazil', scale: 'COUNTRY' },
-  { id: 'paris', label: 'Paris', scale: 'CITY' },
-  { id: 'tokyo', label: 'Tokyo', scale: 'CITY' },
-  { id: 'new-york', label: 'New York', scale: 'CITY' },
+  { id: 'world', label: 'World', scale: 'WORLD', bounds: WORLD_BOUNDS },
+  { id: 'europe', label: 'Europe', scale: 'CONTINENT', bounds: { minLat: 35, maxLat: 72, minLng: -12, maxLng: 42 } },
+  { id: 'asia', label: 'Asia', scale: 'CONTINENT', bounds: { minLat: -11, maxLat: 46, minLng: 60, maxLng: 142 } },
+  { id: 'north-america', label: 'North America', scale: 'CONTINENT', bounds: { minLat: 7, maxLat: 72, minLng: -170, maxLng: -52 } },
+  { id: 'africa', label: 'Africa', scale: 'CONTINENT', bounds: { minLat: -35, maxLat: 37, minLng: -18, maxLng: 52 } },
+  { id: 'united-states', label: 'United States', scale: 'COUNTRY', bounds: { minLat: 24, maxLat: 50, minLng: -125, maxLng: -66 } },
+  { id: 'france', label: 'France', scale: 'COUNTRY', bounds: { minLat: 41, maxLat: 51.5, minLng: -5, maxLng: 10 } },
+  { id: 'japan', label: 'Japan', scale: 'COUNTRY', bounds: { minLat: 24, maxLat: 46, minLng: 127, maxLng: 143 } },
+  { id: 'brazil', label: 'Brazil', scale: 'COUNTRY', bounds: { minLat: -34, maxLat: 6, minLng: -74, maxLng: -33 } },
+  { id: 'paris', label: 'Paris', scale: 'CITY', bounds: { minLat: 48.75, maxLat: 48.96, minLng: 2.18, maxLng: 2.48 } },
+  { id: 'tokyo', label: 'Tokyo', scale: 'CITY', bounds: { minLat: 35.55, maxLat: 35.82, minLng: 139.52, maxLng: 139.87 } },
+  { id: 'new-york', label: 'New York', scale: 'CITY', bounds: { minLat: 40.6, maxLat: 40.83, minLng: -74.05, maxLng: -73.7 } },
 ];
+
+/** True when a point falls inside the preset's bounding box. */
+export function isInRegion(regionId: string, lat: number, lng: number): boolean {
+  const preset = REGION_PRESETS.find((p) => p.id === regionId);
+  if (!preset) return false;
+  const b = preset.bounds;
+  return lat >= b.minLat && lat <= b.maxLat && lng >= b.minLng && lng <= b.maxLng;
+}
 
 /** Mirror of this list lives in client/src/regions.ts — keep them in sync. */
 export function isSupportedRegion(regionId: string, mapScale: RoomSettings['mapScale']): boolean {
@@ -296,12 +311,36 @@ export function rejoinRoom(
 export function markDisconnected(room: Room, playerId: string): { player: Player; wasSeeker: boolean } {
   const player = room.players.get(playerId);
   if (!player) throw new RoomError('NOT_IN_ROOM', 'Player not in room');
+  const wasSeekerRole = isSeeker(room, playerId);
   player.connected = false;
-  return { player, wasSeeker: room.settings.seekerId === playerId };
+  // Grace only matters when no seeker remains connected (Teams: teammates may cover).
+  const wasSeeker = wasSeekerRole && !seekersOf(room).some((p) => p.connected);
+  return { player, wasSeeker };
+}
+
+function normTeam(team: string | undefined): string {
+  return (team ?? '').trim().toLowerCase();
+}
+
+/** Team of the picked seeker — in Teams mode the whole team seeks. */
+export function seekerTeamOf(room: Room): string | undefined {
+  const picked = room.settings.seekerId ? room.players.get(room.settings.seekerId) : undefined;
+  const team = normTeam(picked?.team);
+  return team || undefined;
+}
+
+/** All players in a seeker role (Teams: picked seeker's team; otherwise the picked player). */
+export function seekersOf(room: Room): Player[] {
+  if (room.settings.mode === 'TEAMS') {
+    const team = seekerTeamOf(room);
+    if (team) return [...room.players.values()].filter((p) => normTeam(p.team) === team);
+  }
+  const picked = room.settings.seekerId ? room.players.get(room.settings.seekerId) : undefined;
+  return picked ? [picked] : [];
 }
 
 export function isSeeker(room: Room, playerId: string): boolean {
-  return room.settings.seekerId === playerId;
+  return seekersOf(room).some((p) => p.id === playerId);
 }
 
 export function toClientRoom(room: Room): ClientRoom {
@@ -315,6 +354,7 @@ export function toClientRoom(room: Room): ClientRoom {
     phase: room.phase,
     roundNo: room.roundNo,
     hidingEndsAtMs: room.hidingEndsAtMs,
+    hidingFreezeAtMs: room.hidingFreezeAtMs,
     seekingEndsAtMs: room.seekingEndsAtMs,
   };
 }
@@ -346,6 +386,16 @@ export function setHide(
   const player = room.players.get(playerId);
   if (!player) throw new RoomError('NOT_IN_ROOM', 'Player not in room');
   if (!player.connected) throw new RoomError('OFFLINE', 'Disconnected players cannot lock a hide');
+  if (isSeeker(room, playerId)) throw new RoomError('NOT_HIDER', 'Seekers do not hide');
+  // Freeze: once the hiding timer ends, an already-locked hide cannot change.
+  // Players who never locked may still use the overtime window (spec).
+  if (
+    room.hides.has(playerId) &&
+    room.hidingFreezeAtMs !== undefined &&
+    nowMs > room.hidingFreezeAtMs
+  ) {
+    throw new RoomError('HIDE_FROZEN', 'Your hide is frozen — the hiding timer has ended');
+  }
   if (typeof resolved?.panoId !== 'string' || resolved.panoId.trim().length === 0) {
     throw new RoomError('INVALID_PANO', 'A Street View panorama is required to lock');
   }
@@ -354,6 +404,9 @@ export function setHide(
   }
   if (!Number.isFinite(resolved.lng) || resolved.lng < -180 || resolved.lng > 180) {
     throw new RoomError('INVALID_PIN', 'Longitude must be -180..180');
+  }
+  if (!isInRegion(room.settings.regionId, resolved.lat, resolved.lng)) {
+    throw new RoomError('OUT_OF_REGION', 'Hide must be inside the selected region');
   }
   const hide: Hide = { playerId, lat: resolved.lat, lng: resolved.lng, panoId: resolved.panoId.trim() };
   room.hides.set(playerId, hide);
@@ -369,12 +422,12 @@ export function anonymizedPins(room: Room): Array<{ lat: number; lng: number }> 
   return [...room.hides.values()].map((h) => ({ lat: round3(h.lat), lng: round3(h.lng) }));
 }
 
-/** The single-round seeker (multi-seeker Teams handling lands in a later step). */
+/** A seeker in this round: the picked player, or their whole team in Teams mode. */
 function requireSeeker(room: Room, playerId: string | undefined): Player {
   const player = (playerId && room.players.get(playerId)) || null;
   if (!player) throw new RoomError('NOT_IN_ROOM', 'Player not in room');
   if (!player.connected) throw new RoomError('OFFLINE', 'Disconnected players cannot seek');
-  if (room.settings.seekerId !== player.id) throw new RoomError('NOT_SEEKER', 'Only the seeker can do this');
+  if (!isSeeker(room, player.id)) throw new RoomError('NOT_SEEKER', 'Only the seeker can do this');
   return player;
 }
 
@@ -382,6 +435,7 @@ function requireTargetHider(room: Room, targetHiderId: string): { target: Player
   const target = room.players.get(targetHiderId);
   if (!target) throw new RoomError('NOT_IN_ROOM', 'Target hider not in room');
   if (target.id === room.settings.seekerId) throw new RoomError('SELF_GUESS', 'Cannot guess yourself');
+  if (isSeeker(room, target.id)) throw new RoomError('NOT_HIDER', 'Cannot guess a fellow seeker');
   const hide = room.hides.get(targetHiderId);
   if (!hide) throw new RoomError('NO_HIDE', `${target.name} has no locked hide`);
   return { target, hide };
@@ -497,9 +551,22 @@ export function pickSeeker(
     seeker = room.players.get(sel.playerId);
     if (!seeker) throw new RoomError('NOT_IN_ROOM', 'Player not in room');
     if (!seeker.connected) throw new RoomError('SEEKER_OFFLINE', 'Seeker must be a connected player');
+    if (room.settings.mode === 'TEAMS' && !normTeam(seeker.team)) {
+      throw new RoomError('SEEKER_NO_TEAM', 'In Teams mode the seeker must be on a team — assign one first');
+    }
   } else {
-    const candidates = [...room.players.values()].filter((p) => p.connected);
-    if (candidates.length === 0) throw new RoomError('NO_CANDIDATES', 'No connected players to pick from');
+    const connected = [...room.players.values()].filter((p) => p.connected);
+    // Teams: the picked player's team seeks, so the pick must carry a team.
+    const candidates =
+      room.settings.mode === 'TEAMS' ? connected.filter((p) => normTeam(p.team)) : connected;
+    if (candidates.length === 0) {
+      throw new RoomError(
+        'NO_CANDIDATES',
+        room.settings.mode === 'TEAMS'
+          ? 'No connected player is on a team — owner assigns teams first'
+          : 'No connected players to pick from',
+      );
+    }
     seeker = candidates[randomBytes(1)[0] % candidates.length];
   }
   room.settings.seekerId = seeker.id;

@@ -1,8 +1,11 @@
 import { SCORING } from '../config/scoring.js';
 import {
   getRoom,
+  isSeeker,
   normalizeCode,
   pickSeeker,
+  seekerTeamOf,
+  seekersOf,
   toClientRoom,
   RoomError,
   type Room,
@@ -215,11 +218,23 @@ export function startRound(
   if (!seeker || !seeker.connected) {
     pickSeeker(code, requesterId, { mode: 'random' });
   }
+  if (room.settings.mode === 'TEAMS') {
+    if (!seekerTeamOf(room)) {
+      throw new RoomError('SEEKER_NO_TEAM', 'In Teams mode the seeker must be on a team — assign teams and pick a seeker first');
+    }
+    if (!seekersOf(room).some((p) => p.connected)) {
+      throw new RoomError('NEED_SEEKER', 'Teams mode needs at least one connected seeker');
+    }
+    if (![...room.players.values()].some((p) => !isSeeker(room, p.id))) {
+      throw new RoomError('NEED_HIDERS', 'Teams mode needs at least one hider on another team');
+    }
+  }
   room.hides.clear();
   room.guesses = [];
   room.roundNo += 1;
   room.phase = 'HIDING';
   const freezeAt = nowMs + room.settings.hidingTimeSec * 1000;
+  room.hidingFreezeAtMs = freezeAt;
   room.hidingEndsAtMs = freezeAt + HIDER_OVERTIME_SEC * 1000;
   delete room.seekingEndsAtMs;
   ev.broadcast(room.code, 'hiding:started', {
@@ -243,6 +258,7 @@ export function onHidingEnded(
   room.phase = 'SEEKING';
   room.seekingEndsAtMs = nowMs + room.settings.seekingTimeSec * 1000;
   delete room.hidingEndsAtMs;
+  delete room.hidingFreezeAtMs;
   ev.broadcast(room.code, 'seeking:started', {
     roomCode: room.code,
     roundNo: room.roundNo,
@@ -260,7 +276,7 @@ export function maybeStartSeeking(
 ): { room: Room; seekingInMs: number } | null {
   const room = getRoom(code);
   if (!room || room.phase !== 'HIDING') return null;
-  const hiders = [...room.players.values()].filter((p) => p.connected && p.id !== room.settings.seekerId);
+  const hiders = [...room.players.values()].filter((p) => p.connected && !isSeeker(room, p.id));
   if (hiders.length === 0) return null;
   if (!hiders.every((h) => room.hides.has(h.id))) return null;
   return onHidingEnded(code, ev, nowMs);
@@ -351,6 +367,7 @@ export function endRound(code: string, ev: RoundEvents, reason: string): { room:
   }
   room.phase = 'RESULTS';
   delete room.hidingEndsAtMs;
+  delete room.hidingFreezeAtMs;
   delete room.seekingEndsAtMs;
   const results: RoundResults = {
     reason,

@@ -3,5 +3,8 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "main": "./scoring.ts"
+  "main": "./scoring.ts",
+  "scripts": {
+    "build": "tsc scoring.ts --noEmit --strict --target ES2022 --module ESNext --moduleResolution bundler"
+  }
 }

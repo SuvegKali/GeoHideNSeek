@@ -1,7 +1,7 @@
 import { getSocket } from '../socket';
 import { loadSession, saveSession } from '../session';
 import { MODE_INFO, regionsFor, type RegionPreset } from '../regions';
-import type { ClientRoom, GameMode, MapScale, Player, BotDifficulty } from '../types';
+import { isSeekerInRoom, type ClientRoom, type GameMode, type MapScale, type Player, type BotDifficulty } from '../types';
 import type { Socket } from 'socket.io-client';
 
 interface AckRes {
@@ -333,7 +333,7 @@ export function LobbyView(): HTMLElement {
       const li = document.createElement('li');
       const tags = [
         p.id === r.ownerId ? '<span class="badge">owner</span>' : '',
-        r.settings.seekerId === p.id ? '<span class="badge seeker">seeker</span>' : '',
+        isSeekerInRoom(r, p.id) ? '<span class="badge seeker">seeker</span>' : '',
         p.isBot
           ? `<span class="badge bot">bot · ${(p.botDifficulty ?? 'MEDIUM').toLowerCase()}</span>`
           : '',
@@ -341,7 +341,7 @@ export function LobbyView(): HTMLElement {
         p.connected ? '' : '<span class="badge offline">offline</span>',
       ].join('');
       li.innerHTML = `<strong>${escapeHtml(p.name)}</strong> ${tags} <span class="hint">${p.score} pts</span>`;
-      if (owner && !roundActive && p.id !== r.settings.seekerId && p.connected) {
+      if (owner && !roundActive && !isSeekerInRoom(r, p.id) && p.connected) {
         const btn = document.createElement('button');
         btn.className = 'secondary';
         btn.textContent = 'Make seeker';
@@ -367,8 +367,10 @@ export function LobbyView(): HTMLElement {
       }
       playersUl.appendChild(li);
     }
-    const seeker = r.players.find((p) => p.id === r.settings.seekerId);
-    seekerLine.textContent = seeker ? `Seeker: ${seeker.name}` : 'No seeker picked yet.';
+    const seekerNames = r.players.filter((p) => isSeekerInRoom(r, p.id)).map((p) => p.name);
+    seekerLine.textContent = seekerNames.length
+      ? `${r.settings.mode === 'TEAMS' ? 'Seekers' : 'Seeker'}: ${seekerNames.join(', ')}`
+      : 'No seeker picked yet.';
     modeHint.textContent =
       r.phase === 'HIDING' || r.phase === 'SEEKING'
         ? `Round ${r.roundNo} running — ${r.phase === 'HIDING' ? 'hiders are hiding.' : 'seeker is seeking.'}`
@@ -390,6 +392,13 @@ export function LobbyView(): HTMLElement {
     if (r.settings.mode === 'TEAMS') {
       const teams = new Set(r.players.map((p) => (p.team ?? '').trim()).filter(Boolean));
       if (teams.size < 2) return 'Teams mode needs at least 2 teams — owner assigns them above.';
+      const picked = r.players.find((p) => p.id === r.settings.seekerId);
+      if (picked && !(picked.team ?? '').trim()) {
+        return 'Teams mode: pick a seeker who is on a team — their whole team will seek.';
+      }
+      if (picked && !r.players.some((p) => !isSeekerInRoom(r, p.id))) {
+        return 'Teams mode needs at least one hider on another team.';
+      }
     }
     if (!r.settings.seekerId) return 'Pick a seeker (random or owner pick) before starting.';
     return '';

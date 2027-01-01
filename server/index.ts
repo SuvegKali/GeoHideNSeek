@@ -22,6 +22,7 @@ import {
   removeBot,
   anonymizedPins,
   getHideForSeeker,
+  isSeeker,
   setGuess,
   setHide,
   toClientRoom,
@@ -295,7 +296,7 @@ io.on('connection', (socket) => {
   function completeRejoin(socket: Socket, room: Room, player: Player, ack?: Ack) {
     attachSession(socket, room.code, player.id);
     // Seeker came back within grace → cancel the timeout.
-    if (room.settings.seekerId === player.id && seekerGraceTimers.has(room.code)) {
+    if (isSeeker(room, player.id) && seekerGraceTimers.has(room.code)) {
       clearSeekerGrace(room.code);
       io.to(room.code).emit('seeker:grace-cancelled', { roomCode: room.code, playerId: player.id });
     }
@@ -488,7 +489,7 @@ io.on('connection', (socket) => {
         const ctx = socket.data as SocketCtx;
         const room = getRoom(payload?.code);
         if (!room) throw new RoomError('ROOM_NOT_FOUND', 'Room not found');
-        if (room.settings.seekerId !== ctx.playerId) throw new RoomError('NOT_SEEKER', 'Only the seeker can do this');
+        if (!isSeeker(room, ctx.playerId ?? '')) throw new RoomError('NOT_SEEKER', 'Only the seeker can do this');
         const target = room.players.get(payload?.targetHiderId);
         if (!target) throw new RoomError('NOT_IN_ROOM', 'Target hider not in room');
         const lat = Number(payload?.lat);
@@ -518,7 +519,7 @@ io.on('connection', (socket) => {
         const room = getRoom(payload?.code);
         if (!room) throw new RoomError('ROOM_NOT_FOUND', 'Room not found');
         if (room.phase !== 'SEEKING') throw new RoomError('WRONG_PHASE', 'Seeking is not running');
-        if (room.settings.seekerId !== ctx.playerId) throw new RoomError('NOT_SEEKER', 'Only the seeker can do this');
+        if (!isSeeker(room, ctx.playerId ?? '')) throw new RoomError('NOT_SEEKER', 'Only the seeker can do this');
         const target = room.players.get(payload?.targetHiderId);
         if (!target) throw new RoomError('NOT_IN_ROOM', 'Target hider not in room');
         const panoId = typeof payload?.panoId === 'string' ? payload.panoId.trim() : '';

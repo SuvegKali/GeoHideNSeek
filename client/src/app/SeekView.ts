@@ -2,7 +2,7 @@ import { getSocket } from '../socket';
 import { ensureSession, loadSession } from '../session';
 import { regionCenter } from '../regions';
 import { MapsError, debounce, loadMaps, panoExists } from '../maps';
-import type { ClientRoom, Guess, Player } from '../types';
+import { isSeekerInRoom, type ClientRoom, type Guess, type Player } from '../types';
 import type { Socket } from 'socket.io-client';
 
 interface AckRes {
@@ -129,8 +129,8 @@ export function SeekView(): HTMLElement {
   const myId = () => loadSession()?.playerId ?? null;
   const myName = () =>
     room?.players.find((p) => p.id === myId())?.name ?? loadSession()?.name ?? '';
-  const isSeeker = () => !!room && !!myId() && room.settings.seekerId === myId();
-  const hiders = (): Player[] => room?.players.filter((p) => p.id !== room?.settings.seekerId) ?? [];
+  const isSeeker = () => isSeekerInRoom(room, myId());
+  const hiders = (): Player[] => room?.players.filter((p) => !isSeekerInRoom(room, p.id)) ?? [];
   const seekingClosed = () => seekEndsAtMs !== null && Date.now() >= seekEndsAtMs;
   const nameOf = (id: string) => room?.players.find((p) => p.id === id)?.name ?? 'a hider';
   let activity = '';

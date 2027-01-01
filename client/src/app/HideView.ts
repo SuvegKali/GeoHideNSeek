@@ -3,7 +3,7 @@ import { ensureSession, loadSession } from '../session';
 import { REGION_PRESETS } from '../regions';
 import { HIDER_OVERTIME_SEC, MapsError, debounce, loadMaps, panoExists } from '../maps';
 import { hidePhaseAt, hideRemainingSec } from '../hidePhase';
-import type { ClientRoom, Guess } from '../types';
+import { isSeekerInRoom, type ClientRoom, type Guess } from '../types';
 import type { Socket } from 'socket.io-client';
 
 // The Maps JS objects we touch, structurally typed (no @types/google.maps dep).
@@ -111,7 +111,7 @@ export function HideView(): HTMLElement {
   const myId = () => loadSession()?.playerId ?? null;
   const myName = () =>
     room?.players.find((p) => p.id === myId())?.name ?? loadSession()?.name ?? '';
-  const amSeeker = () => !!room && !!myId() && room.settings.seekerId === myId();
+  const amSeeker = () => isSeekerInRoom(room, myId());
   const nameOf = (id: string) => room?.players.find((p) => p.id === id)?.name ?? 'a hider';
   /** Latest seeker probe marker per target hider. */
   let probes = new Map<string, any>();
@@ -233,10 +233,25 @@ export function HideView(): HTMLElement {
       return;
     }
     const c = regionCenter();
+    const preset = REGION_PRESETS.find((r) => r.id === room?.settings.regionId);
     map = new maps.Map(mapDiv, {
       center: { lat: c.lat, lng: c.lng },
       zoom: c.zoom,
       clickableIcons: false,
+      // Keep honest players inside the region; server enforces the same bounds.
+      ...(preset && preset.id !== 'world'
+        ? {
+            restriction: {
+              latLngBounds: {
+                north: preset.bounds.maxLat,
+                south: preset.bounds.minLat,
+                east: preset.bounds.maxLng,
+                west: preset.bounds.minLng,
+              },
+              strictBounds: true,
+            },
+          }
+        : {}),
     });
     marker = new maps.Marker({ map, draggable: true, visible: false });
     marker.addListener('dragend', () => {

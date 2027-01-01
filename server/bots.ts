@@ -7,7 +7,7 @@
 
 import { SCORING, type MapScale } from '../config/scoring.js';
 import { resolvePanoNear, type PanoRef } from './game.js';
-import { getRoom, type BotDifficulty, type Player, type Room } from './rooms.js';
+import { getRoom, isSeeker, seekersOf, type BotDifficulty, type Player, type Room } from './rooms.js';
 
 export type Rng = () => number;
 
@@ -285,7 +285,7 @@ export function onHidingStarted(code: string, hooks: BotHooks): void {
   const room = getRoom(code);
   if (!room || room.phase !== 'HIDING') return;
   const bots = [...room.players.values()].filter(
-    (p) => p.isBot && p.id !== room.settings.seekerId,
+    (p) => p.isBot && !isSeeker(room, p.id),
   );
   if (bots.length === 0) return;
   const state = beginPhase(code, `${room.roundNo}:HIDING`);
@@ -296,7 +296,7 @@ export function onHidingStarted(code: string, hooks: BotHooks): void {
     schedule(state, delay, async () => {
       const live = getRoom(code);
       if (!live || live.phase !== 'HIDING') return;
-      if (live.settings.seekerId === bot.id || live.hides.has(bot.id)) return;
+      if (isSeeker(live, bot.id) || live.hides.has(bot.id)) return;
       const avoid = new Set([...live.hides.values()].map((h) => h.panoId));
       const spot = await resolveBotHideSpot(live.settings.regionId, avoid);
       if (!spot) return;
@@ -314,7 +314,7 @@ async function botLockGuess(
   hooks: BotHooks,
 ): Promise<void> {
   const room = getRoom(code);
-  if (!room || room.phase !== 'SEEKING' || room.settings.seekerId !== seekerId) return;
+  if (!room || room.phase !== 'SEEKING' || !isSeeker(room, seekerId)) return;
   if (room.guesses.some((g) => g.seekerId === seekerId && g.targetHiderId === targetHiderId)) return;
   const hide = room.hides.get(targetHiderId);
   const seeker = room.players.get(seekerId);
@@ -349,7 +349,7 @@ async function botLockGuess(
   if (!resolved) return;
 
   const after = getRoom(code);
-  if (!after || after.phase !== 'SEEKING' || after.settings.seekerId !== seekerId) return;
+  if (!after || after.phase !== 'SEEKING' || !isSeeker(after, seekerId)) return;
   if (after.guesses.some((g) => g.seekerId === seekerId && g.targetHiderId === targetHiderId)) return;
 
   const round3 = (n: number) => Math.round(n * 1000) / 1000;
@@ -369,22 +369,25 @@ async function botLockGuess(
 export function onSeekingStarted(code: string, hooks: BotHooks): void {
   const room = getRoom(code);
   if (!room || room.phase !== 'SEEKING') return;
-  const seeker = room.players.get(room.settings.seekerId ?? '');
-  if (!seeker?.isBot) return;
+  // Every bot on the seeker side seeks (Teams: whole seeker team, bots included).
+  const botSeekers = seekersOf(room).filter((p) => p.isBot && p.connected);
+  if (botSeekers.length === 0) return;
   const targets = [...room.players.values()].filter(
-    (p) => p.id !== seeker.id && p.connected && room.hides.has(p.id),
+    (p) => !isSeeker(room, p.id) && p.connected && room.hides.has(p.id),
   );
   if (targets.length === 0) return;
 
-  const profile = BOT_PROFILES[botDifficultyOf(seeker)];
   const windowMs = Math.max(1000, (room.seekingEndsAtMs ?? Date.now() + 30_000) - Date.now());
   const budget = windowMs * 0.85;
   const state = beginPhase(code, `${room.roundNo}:SEEKING`);
 
-  let at = Math.min(randBetween(profile.firstGuessMs, Math.random), budget * 0.4);
-  for (const target of targets) {
-    schedule(state, Math.min(at, budget), () => botLockGuess(code, seeker.id, target.id, hooks));
-    at += randBetween(profile.gapMs, Math.random);
+  for (const seeker of botSeekers) {
+    const profile = BOT_PROFILES[botDifficultyOf(seeker)];
+    let at = Math.min(randBetween(profile.firstGuessMs, Math.random), budget * 0.4);
+    for (const target of targets) {
+      schedule(state, Math.min(at, budget), () => botLockGuess(code, seeker.id, target.id, hooks));
+      at += randBetween(profile.gapMs, Math.random);
+    }
   }
 }
 
