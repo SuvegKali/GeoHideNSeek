@@ -167,7 +167,15 @@ function performLockGuess(
     clearRoundTimer(room.code);
     cancelBots(room.code);
   } else if (tier === 'FOUND') {
-    addBonusTime(room.code, roundEvents);
+    const bonus = addBonusTime(room.code, roundEvents);
+    if (bonus) {
+      // addBonusTime only extends the deadline; reschedule the clock so the
+      // round actually runs to the bonused time, not the original one.
+      scheduleSeekingClock(
+        room.code,
+        Math.max(0, (bonus.room.seekingEndsAtMs ?? Date.now()) - Date.now()),
+      );
+    }
   }
   broadcastRoomState(room.code);
   return { room, guess, tier };
