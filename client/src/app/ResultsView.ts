@@ -73,7 +73,7 @@ export function ResultsView(): HTMLElement {
       const li = document.createElement('li');
       li.innerHTML =
         `<strong>${escapeHtml(g.targetName)}</strong> ` +
-        `<span class="badge">${escapeHtml(g.tier)}</span> ` +
+        `<span class="badge tier-${escapeHtml(g.tier.toLowerCase())}">${escapeHtml(g.tier)}</span> ` +
         `<span class="hint">${g.distanceKm.toFixed(2)} km</span> ` +
         `<span class="hint">${g.points} pts</span>`;
       guessesUl.appendChild(li);

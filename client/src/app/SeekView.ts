@@ -3,6 +3,7 @@ import { ensureSession, loadSession } from '../session';
 import { regionCenter } from '../regions';
 import { MapsError, debounce, loadMaps, panoExists } from '../maps';
 import { isSeekerInRoom, type ClientRoom, type Guess, type Player } from '../types';
+import { sfx } from '../sound';
 import type { Socket } from 'socket.io-client';
 
 interface AckRes {
@@ -86,7 +87,7 @@ export function SeekView(): HTMLElement {
         <div class="seek-main">
           <section class="module recon-module">
             <div class="module-head"><span>Captured panorama</span><span class="mono">Recon</span></div>
-            <div class="pano-frame"><div data-s="pano"></div><div class="ops-compass" data-s="compass"><span data-s="compass-arrow">↑</span><small data-s="compass-deg">0°</small></div></div>
+            <div class="pano-frame"><div data-s="pano"></div><div class="ops-compass" data-s="compass"><span data-s="compass-arrow">↑</span><small data-s="compass-deg">0°</small></div><div class="ops-feed" data-s="feed">FEED: NO TARGET SELECTED</div><div class="ops-corners"><i class="tl"></i><i class="tr"></i><i class="bl"></i><i class="br"></i></div></div>
             <p class="hint" data-s="viewline">Pick a hider to load their panorama.</p>
           </section>
           <section class="module guess-module" data-s="lockbox">
@@ -133,6 +134,7 @@ export function SeekView(): HTMLElement {
   const compassEl = q('[data-s="compass"]');
   const compassArrow = q('[data-s="compass-arrow"]');
   const compassDeg = q('[data-s="compass-deg"]');
+  const feedEl = q('[data-s="feed"]');
 
   const code = () => loadSession()?.code ?? '';
   const myId = () => loadSession()?.playerId ?? null;
@@ -143,7 +145,9 @@ export function SeekView(): HTMLElement {
   const seekingClosed = () => seekEndsAtMs !== null && Date.now() >= seekEndsAtMs;
   const nameOf = (id: string) => room?.players.find((p) => p.id === id)?.name ?? 'a hider';
   let activity = '';
-  let railCollapsed = false;
+  // Default to full-bleed street view (concept 2C); expandable back to the 2A sidebar.
+  let railCollapsed = true;
+  let lastTickSec = -1;
 
   function escapeHtml(s: string): string {
     return s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]!));
@@ -153,8 +157,11 @@ export function SeekView(): HTMLElement {
     const seeker = room?.players.find((p) => p.id === room?.settings.seekerId);
     const spectate = !!room && !isSeeker() && !previewMode;
     el.classList.toggle('is-spectate', spectate);
+    el.classList.toggle('rail-collapsed', railCollapsed);
+    el.firstElementChild?.classList.toggle('rail-collapsed', railCollapsed);
     lockBox.style.display = spectate ? 'none' : '';
     compassEl.style.display = spectate ? 'none' : '';
+    feedEl.style.display = spectate ? 'none' : '';
     railToggle.textContent = railCollapsed ? 'Show targets' : 'Hide targets';
     panoDiv.style.display = spectate ? 'none' : '';
     viewLine.style.display = spectate ? 'none' : '';
@@ -175,6 +182,10 @@ export function SeekView(): HTMLElement {
     }
     if (seekEndsAtMs !== null) {
       const left = Math.max(0, Math.ceil((seekEndsAtMs - Date.now()) / 1000));
+      if (isSeeker() && left <= 5 && left > 0 && lastTickSec !== left) {
+        lastTickSec = left;
+        sfx.tick();
+      }
       timerLine.textContent = seekingClosed() ? 'Seeking time expired.' : `Seeking ends in ${left}s`;
     } else {
       timerLine.textContent = '';
@@ -209,6 +220,7 @@ export function SeekView(): HTMLElement {
       chipsDiv.appendChild(chip);
     }
     const sel = hiders().find((h) => h.id === selectedId);
+    feedEl.textContent = sel ? `FEED: ${sel.name.toUpperCase()} — STREET VIEW` : 'FEED: NO TARGET SELECTED';
     viewLine.textContent = sel
       ? `Viewing ${sel.name}'s panorama — roam it for clues, then pin your theory below.`
       : 'Pick a hider to load their panorama.';
@@ -285,7 +297,10 @@ export function SeekView(): HTMLElement {
       const id = await panoExists(next.lat, next.lng);
       // Ignore stale responses after the pin moved on.
       if (!guessPin || Math.abs(guessPin.lat - next.lat) > 1e-9 || Math.abs(guessPin.lng - next.lng) > 1e-9) return;
-      if (id) showGuessPano(id);
+      if (id) {
+        sfx.dropPin();
+        showGuessPano(id);
+      }
       render();
     } catch (e) {
       errorLine.textContent = `Street View check failed (${e instanceof Error ? e.message : 'unknown error'})`;
@@ -356,6 +371,7 @@ export function SeekView(): HTMLElement {
     viewer = null;
     currentPanoId = null;
     resetGuessTheory();
+    sfx.select();
     ensureApi();
     if (!showPanoById(res.panoId)) return;
     queueViewUpdate();
@@ -476,9 +492,13 @@ export function SeekView(): HTMLElement {
       panoId: guessPanoId,
     });
     if (!res.ok || !res.guess) {
+      sfx.error();
       errorLine.textContent = res.error ?? 'Lock failed';
       return;
     }
+    if (res.tier === 'FOUND') sfx.found();
+    else if (res.tier === 'PARTIAL') sfx.partial();
+    else sfx.miss();
     guesses.set(selectedId, res.guess);
     resultLine.textContent =
       `${res.tier} — ${res.guess.points} pts (${res.guess.distanceKm.toFixed(2)} km).`;
@@ -515,6 +535,8 @@ export function SeekView(): HTMLElement {
     currentPanoId = null;
     panoDiv.innerHTML = '';
     resetGuessTheory();
+    railCollapsed = true;
+    lastTickSec = -1;
     seekEndsAtMs = payload.deadlineMs;
     ensureApi();
     ensureGuessMap();
@@ -522,6 +544,12 @@ export function SeekView(): HTMLElement {
   });
   socket.on('guess:locked', (payload: { roomCode: string; guess: Guess; tier: string }) => {
     if (payload.roomCode !== code()) return;
+    // Other seeker's lock (own lock already sounded in doLock).
+    if (payload.guess.seekerId !== myId()) {
+      if (payload.tier === 'FOUND') sfx.found();
+      else if (payload.tier === 'PARTIAL') sfx.partial();
+      else sfx.miss();
+    }
     guesses.set(payload.guess.targetHiderId, payload.guess);
     activity =
       `Seeker: ${payload.tier} on ${nameOf(payload.guess.targetHiderId)} ` +

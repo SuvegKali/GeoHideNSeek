@@ -4,6 +4,7 @@ import { REGION_PRESETS } from '../regions';
 import { HIDER_OVERTIME_SEC, MapsError, debounce, loadMaps, panoExists } from '../maps';
 import { hidePhaseAt, hideRemainingSec } from '../hidePhase';
 import { isSeekerInRoom, type ClientRoom, type Guess } from '../types';
+import { sfx } from '../sound';
 import type { Socket } from 'socket.io-client';
 
 // The Maps JS objects we touch, structurally typed (no @types/google.maps dep).
@@ -368,9 +369,13 @@ export function HideView(): HTMLElement {
     if (!previewPanoId || locked || skipped) return;
     const res = await emitAck(socket, 'lockHide', { code: code(), panoId: previewPanoId });
     if (!res.ok) {
-      if (!auto) errorLine.textContent = res.error ?? 'Lock failed';
+      if (!auto) {
+        sfx.error();
+        errorLine.textContent = res.error ?? 'Lock failed';
+      }
       return;
     }
+    sfx.lock();
     locked = true;
     marker?.setDraggable(false);
     noticeLine.textContent = auto ? 'Pin frozen at timer end — hide auto-locked.' : 'Hide locked.';

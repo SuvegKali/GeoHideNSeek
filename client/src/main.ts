@@ -3,6 +3,8 @@ import { LobbyView } from './app/LobbyView';
 import { HideView } from './app/HideView';
 import { SeekView } from './app/SeekView';
 import { ResultsView } from './app/ResultsView';
+import { getSocket } from './socket';
+import { initClickSound, setSoundEnabled, sfx, soundEnabled } from './sound';
 
 const app = document.getElementById('app')!;
 
@@ -24,7 +26,7 @@ app.innerHTML = `
     <div class="masthead-meta" aria-label="Game facts">
       <span>Street View only</span>
       <span>6-char rooms</span>
-      <span class="live-dot">Live link</span>
+      <button type="button" class="secondary sound-toggle" id="sound-toggle">Sound: on</button>
     </div>
   </header>
   <div class="ticker" aria-hidden="true">
@@ -45,6 +47,22 @@ app.innerHTML = `
     <span>Drop a pin. Vanish. Watch them close in.</span>
   </footer>`;
 const view = document.getElementById('view')!;
+
+// Sound: click blips on all buttons, round-start sweeps, mute toggle in the header.
+initClickSound();
+const soundToggle = document.getElementById('sound-toggle') as HTMLButtonElement | null;
+function refreshSoundLabel(): void {
+  if (soundToggle) soundToggle.textContent = soundEnabled() ? 'Sound: on' : 'Sound: off';
+}
+refreshSoundLabel();
+soundToggle?.addEventListener('click', () => {
+  setSoundEnabled(!soundEnabled());
+  refreshSoundLabel();
+});
+const gameSocket = getSocket();
+gameSocket.on('hiding:started', () => sfx.roundStart());
+gameSocket.on('seeking:started', () => sfx.roundStart());
+
 view.appendChild(LobbyView());
 view.appendChild(HideView());
 view.appendChild(SeekView());
