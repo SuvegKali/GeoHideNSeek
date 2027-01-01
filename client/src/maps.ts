@@ -2,6 +2,7 @@
 // - loadMaps(apiKey): inject the Maps JS <script> once (singleton).
 // - getPanoramaId(lat, lng): panoId within PANO_RADIUS_M or null.
 // - panoExists(lat, lng): cached + in-flight-coalesced wrapper.
+// - getPanoLocation(panoId): authoritative lat/lng for a panorama id.
 // Regions without coverage are rejected upstream (region presets); the
 // service returning ZERO_RESULTS means "no panorama near this pin".
 
@@ -19,10 +20,19 @@ export class MapsError extends Error {
 }
 
 /** Minimal structural view of the Maps JS pieces we use (no @types dep). */
+interface StreetViewPanoData {
+  location?: {
+    pano?: string;
+    latLng?: unknown;
+  } | null;
+}
+
 interface StreetViewService {
   getPanorama(
-    req: { location: { lat: number; lng: number }; radius: number; source: string },
-    cb: (data: { location?: { pano?: string } | null } | null, status: string) => void,
+    req:
+      | { location: { lat: number; lng: number }; radius: number; source: string }
+      | { pano: string },
+    cb: (data: StreetViewPanoData | null, status: string) => void,
   ): void;
 }
 
@@ -138,6 +148,57 @@ export function getPanoramaId(lat: number, lng: number, radiusM = PANO_RADIUS_M)
   });
 }
 
+export interface PanoLocation {
+  lat: number;
+  lng: number;
+}
+
+const locationCache = new Map<string, PanoLocation | null>();
+
+/** Read a LatLng object (lat()/lng() methods) or a plain {lat,lng} literal. */
+function readLatLng(ll: unknown): PanoLocation | null {
+  if (!ll || typeof ll !== 'object') return null;
+  const o = ll as { lat?: unknown; lng?: unknown };
+  const lat = typeof o.lat === 'function' ? (o.lat as () => unknown)() : o.lat;
+  const lng = typeof o.lng === 'function' ? (o.lng as () => unknown)() : o.lng;
+  if (typeof lat !== 'number' || typeof lng !== 'number') return null;
+  if (!Number.isFinite(lat) || !Number.isFinite(lng)) return null;
+  return { lat, lng };
+}
+
+/**
+ * Resolve authoritative lat/lng for a panorama id (v2 free-roam: the guess
+ * location comes from the locked pano, not a map pin).
+ * null = ZERO_RESULTS (unknown pano). Results cached by panoId.
+ */
+export function getPanoLocation(panoId: string): Promise<PanoLocation | null> {
+  if (typeof panoId !== 'string' || panoId.trim().length === 0) {
+    return Promise.reject(new MapsError('INVALID_PANO', 'A panorama id is required'));
+  }
+  const id = panoId.trim();
+  if (locationCache.has(id)) return Promise.resolve(locationCache.get(id)!);
+  const Ctor = getStreetViewServiceCtor();
+  if (!Ctor) return Promise.reject(new MapsError('MAPS_NOT_LOADED', 'Call loadMaps() first'));
+  return new Promise<PanoLocation | null>((resolve, reject) => {
+    try {
+      new Ctor().getPanorama({ pano: id }, (data, status) => {
+        if (status === 'OK') {
+          const loc = readLatLng(data?.location?.latLng);
+          locationCache.set(id, loc);
+          resolve(loc);
+        } else if (status === 'ZERO_RESULTS') {
+          locationCache.set(id, null);
+          resolve(null);
+        } else {
+          reject(new MapsError('PANO_LOCATION_ERROR', `Street View location lookup failed (${status})`));
+        }
+      });
+    } catch (e) {
+      reject(e instanceof Error ? e : new MapsError('PANO_LOCATION_ERROR', 'Street View location lookup failed'));
+    }
+  });
+}
+
 const cache = new Map<string, string | null>();
 const inFlight = new Map<string, Promise<string | null>>();
 
@@ -169,6 +230,7 @@ export function panoExists(lat: number, lng: number): Promise<string | null> {
 export function clearPanoCache(): void {
   cache.clear();
   inFlight.clear();
+  locationCache.clear();
 }
 
 /** Trailing debounce for UI-driven checks (e.g. pin drags). */

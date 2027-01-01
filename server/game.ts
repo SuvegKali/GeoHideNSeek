@@ -14,6 +14,142 @@ export type { Phase } from './rooms.js';
 /** Overtime granted when a hider fails to lock before the freeze (mirrors client). */
 export const HIDER_OVERTIME_SEC = 10;
 
+/** Authoritative guess location resolved server-side from a panorama id. */
+export interface PanoLocation {
+  lat: number;
+  lng: number;
+}
+
+const panoLocationCache = new Map<string, PanoLocation>();
+
+export interface ResolvePanoOptions {
+  apiKey?: string;
+  fetchImpl?: typeof fetch;
+}
+
+/**
+ * Resolve a panorama id to coordinates via the Street View metadata endpoint.
+ * The server never trusts client-submitted lat/lng for scoring — the guess
+ * location always comes from here. Successful lookups are cached (free-tier).
+ */
+export async function resolvePanoLocation(
+  panoId: string,
+  opts: ResolvePanoOptions = {},
+): Promise<PanoLocation> {
+  if (typeof panoId !== 'string' || panoId.trim().length === 0) {
+    throw new RoomError('INVALID_PANO', 'A panorama id is required');
+  }
+  const id = panoId.trim();
+  const apiKey = opts.apiKey ?? process.env.MAPS_API_KEY ?? '';
+  if (!apiKey || apiKey === 'your_key_here') {
+    throw new RoomError('MISSING_KEY', 'Set MAPS_API_KEY for server-side panorama lookup');
+  }
+  const cached = panoLocationCache.get(id);
+  if (cached) return cached;
+  const fetchImpl = opts.fetchImpl ?? fetch;
+  let data: { status?: string; location?: { lat?: unknown; lng?: unknown } };
+  try {
+    const res = await fetchImpl(
+      `https://maps.googleapis.com/maps/api/streetview/metadata?pano=${encodeURIComponent(id)}&key=${encodeURIComponent(apiKey)}`,
+      { signal: AbortSignal.timeout(8000) },
+    );
+    data = (await res.json()) as typeof data;
+  } catch (e) {
+    throw new RoomError(
+      'PANO_LOCATION_ERROR',
+      `Panorama lookup failed (${e instanceof Error ? e.message : 'network error'})`,
+    );
+  }
+  if (!data || data.status === 'ZERO_RESULTS' || data.status === 'NOT_FOUND') {
+    throw new RoomError('NO_PANO', 'Unknown panorama id');
+  }
+  if (data.status === 'REQUEST_DENIED') {
+    throw new RoomError(
+      'PANO_LOCATION_ERROR',
+      'Panorama lookup denied — enable the Street View Static API on the Google Cloud project',
+    );
+  }
+  if (data.status !== 'OK' || typeof data.location?.lat !== 'number' || typeof data.location?.lng !== 'number') {
+    throw new RoomError('PANO_LOCATION_ERROR', `Panorama lookup failed (${data?.status ?? 'bad response'})`);
+  }
+  const loc = { lat: data.location.lat, lng: data.location.lng };
+  if (panoLocationCache.size > 1000) panoLocationCache.clear();
+  panoLocationCache.set(id, loc);
+  return loc;
+}
+
+export interface PanoRef extends PanoLocation {
+  panoId: string;
+}
+
+const panoNearCache = new Map<string, PanoRef>();
+
+/**
+ * Resolve the nearest panorama to a coordinate via the Street View metadata
+ * endpoint. Used by server-driven bots to turn a chosen point into a legal
+ * panoId + authoritative coordinates. Results are cached by ~10m grid.
+ */
+export async function resolvePanoNear(
+  lat: number,
+  lng: number,
+  opts: ResolvePanoOptions = {},
+): Promise<PanoRef> {
+  if (!Number.isFinite(lat) || lat < -90 || lat > 90) {
+    throw new RoomError('INVALID_PIN', 'Latitude must be -90..90');
+  }
+  if (!Number.isFinite(lng) || lng < -180 || lng > 180) {
+    throw new RoomError('INVALID_PIN', 'Longitude must be -180..180');
+  }
+  const cacheKey = `${lat.toFixed(4)},${lng.toFixed(4)}`;
+  const cached = panoNearCache.get(cacheKey);
+  if (cached) return cached;
+  const apiKey = opts.apiKey ?? process.env.MAPS_API_KEY ?? '';
+  if (!apiKey || apiKey === 'your_key_here') {
+    throw new RoomError('MISSING_KEY', 'Set MAPS_API_KEY for server-side panorama lookup');
+  }
+  const fetchImpl = opts.fetchImpl ?? fetch;
+  let data: {
+    status?: string;
+    pano_id?: unknown;
+    location?: { lat?: unknown; lng?: unknown };
+  };
+  try {
+    const res = await fetchImpl(
+      `https://maps.googleapis.com/maps/api/streetview/metadata?location=${lat},${lng}&key=${encodeURIComponent(apiKey)}`,
+      { signal: AbortSignal.timeout(8000) },
+    );
+    data = (await res.json()) as typeof data;
+  } catch (e) {
+    throw new RoomError(
+      'PANO_LOCATION_ERROR',
+      `Panorama lookup failed (${e instanceof Error ? e.message : 'network error'})`,
+    );
+  }
+  if (!data || data.status === 'ZERO_RESULTS' || data.status === 'NOT_FOUND') {
+    throw new RoomError('NO_PANO', 'No Street View panorama near this location');
+  }
+  if (data.status === 'REQUEST_DENIED') {
+    throw new RoomError(
+      'PANO_LOCATION_ERROR',
+      'Panorama lookup denied — enable the Street View Static API on the Google Cloud project',
+    );
+  }
+  if (
+    data.status !== 'OK' ||
+    typeof data.pano_id !== 'string' ||
+    data.pano_id.length === 0 ||
+    typeof data.location?.lat !== 'number' ||
+    typeof data.location?.lng !== 'number'
+  ) {
+    throw new RoomError('PANO_LOCATION_ERROR', `Panorama lookup failed (${data?.status ?? 'bad response'})`);
+  }
+  const ref = { panoId: data.pano_id, lat: data.location.lat, lng: data.location.lng };
+  if (panoNearCache.size > 1000) panoNearCache.clear();
+  panoNearCache.set(cacheKey, ref);
+  return ref;
+}
+
+
 export interface RoundEvents {
   broadcast(code: string, event: string, payload: unknown): void;
 }

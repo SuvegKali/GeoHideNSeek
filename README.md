@@ -21,10 +21,19 @@ npm run dev            # server :3001 + client :3000
 
 Open `http://localhost:3000` in two browsers (one incognito) to test multiplayer.
 
+## Play vs bot
+
+- From the entry screen, pick a bot difficulty and choose **I hide · bot seeks**
+  or **I seek · bot hides** for an immediate 1v1 (uses the room settings above).
+- In a room, the owner can add/remove bot seats in the lobby and pick a bot as
+  seeker. Bots act automatically as hiders or seeker.
+- Difficulty changes accuracy and speed only: Easy guesses wide and slowly,
+  Medium sits around the PARTIAL/FOUND boundary, Hard guesses tight and fast.
+
 ## Layout
 
 - `config/scoring.ts` — tunable distance thresholds / points (no code changes needed to retune).
-- `server/` — Express + Socket.io authority (`index.ts`, `rooms.ts`, `game.ts`, `scoring.ts`).
+- `server/` — Express + Socket.io authority (`index.ts`, `rooms.ts`, `game.ts`, `bots.ts`, `scoring.ts`).
 - `client/` — static Vite SPA (`src/app/*` views, `src/maps.ts` pano validator).
 
 ## Maps Platform billing / free-tier

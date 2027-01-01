@@ -18,12 +18,23 @@ export interface RoomSettings {
   seekerId?: string;
 }
 
+export type BotDifficulty = 'EASY' | 'MEDIUM' | 'HARD';
+
+export const BOT_DIFFICULTIES: BotDifficulty[] = ['EASY', 'MEDIUM', 'HARD'];
+
+export function isBotDifficulty(value: unknown): value is BotDifficulty {
+  return typeof value === 'string' && (BOT_DIFFICULTIES as string[]).includes(value);
+}
+
 export interface Player {
   id: string;
   name: string;
   team?: string;
   connected: boolean;
   score: number;
+  /** Server-driven seat: no socket, acts through server/bots.ts. */
+  isBot?: boolean;
+  botDifficulty?: BotDifficulty;
 }
 
 export interface Hide {
@@ -36,6 +47,7 @@ export interface Hide {
 export interface Guess {
   seekerId: string;
   targetHiderId: string;
+  panoId: string;
   lat: number;
   lng: number;
   distanceKm: number;
@@ -272,6 +284,7 @@ export function rejoinRoom(
 
   const existing = findPlayerByName(room, displayName);
   if (!existing) throw new RoomError('NOT_IN_ROOM', `"${displayName.trim()}" has no seat in room ${room.code}`);
+  if (existing.isBot) throw new RoomError('BOT_SEAT', 'Bot seats cannot be rejoined');
   if (existing.connected && !opts?.allowTakeover) {
     throw new RoomError('ALREADY_CONNECTED', `"${existing.name}" is already connected`);
   }
@@ -313,13 +326,15 @@ export function requireIdlePhase(room: Room): void {
   }
 }
 
-/** Lock a Street View hide. Re-locking overwrites (until the phase machine gates it). */
+/**
+ * Lock a hide from a server-resolved panorama location (v2 pin → roam → lock).
+ * The caller resolves lat/lng from panoId itself — client coordinates are
+ * never trusted. Re-locking overwrites (until the phase machine gates it).
+ */
 export function setHide(
   code: string,
   playerId: string,
-  lat: number,
-  lng: number,
-  panoId: string,
+  resolved: { panoId: string; lat: number; lng: number },
   nowMs: number = Date.now(),
 ): { room: Room; hide: Hide } {
   const room = getRoom(code);
@@ -331,14 +346,16 @@ export function setHide(
   const player = room.players.get(playerId);
   if (!player) throw new RoomError('NOT_IN_ROOM', 'Player not in room');
   if (!player.connected) throw new RoomError('OFFLINE', 'Disconnected players cannot lock a hide');
-  if (!Number.isFinite(lat) || lat < -90 || lat > 90) throw new RoomError('INVALID_PIN', 'Latitude must be -90..90');
-  if (!Number.isFinite(lng) || lng < -180 || lng > 180) {
+  if (typeof resolved?.panoId !== 'string' || resolved.panoId.trim().length === 0) {
+    throw new RoomError('INVALID_PANO', 'A Street View panorama is required to lock');
+  }
+  if (!Number.isFinite(resolved.lat) || resolved.lat < -90 || resolved.lat > 90) {
+    throw new RoomError('INVALID_PIN', 'Latitude must be -90..90');
+  }
+  if (!Number.isFinite(resolved.lng) || resolved.lng < -180 || resolved.lng > 180) {
     throw new RoomError('INVALID_PIN', 'Longitude must be -180..180');
   }
-  if (typeof panoId !== 'string' || panoId.trim().length === 0) {
-    throw new RoomError('NO_PANO', 'A Street View panorama within 50m is required to lock');
-  }
-  const hide: Hide = { playerId, lat, lng, panoId: panoId.trim() };
+  const hide: Hide = { playerId, lat: resolved.lat, lng: resolved.lng, panoId: resolved.panoId.trim() };
   room.hides.set(playerId, hide);
   return { room, hide };
 }
@@ -397,25 +414,37 @@ function checkGuessPin(lat: number, lng: number): void {
 }
 
 /**
- * Lock a guess: haversine distance + tier/points from `config/scoring.ts`.
+ * Lock a guess from a server-resolved panorama location (v2 free-roam).
+ * The caller resolves lat/lng from panoId itself — client coordinates are
+ * never trusted. Scoring (haversine + thresholds) is unchanged.
  * Re-locking the same hider overwrites (until the phase machine gates it).
  */
 export function setGuess(
   code: string,
   seekerId: string | undefined,
   targetHiderId: string,
-  lat: number,
-  lng: number,
+  resolved: { panoId: string; lat: number; lng: number },
 ): { room: Room; guess: Guess; tier: Tier } {
   const room = getRoom(code);
   if (!room) throw new RoomError('ROOM_NOT_FOUND', `Room ${normalizeCode(code)} not found`);
   requireSeekingPhase(room);
   const seeker = requireSeeker(room, seekerId);
   const { hide } = requireTargetHider(room, targetHiderId);
-  checkGuessPin(lat, lng);
-  const distanceKm = haversineKm(hide.lat, hide.lng, lat, lng);
+  if (typeof resolved?.panoId !== 'string' || resolved.panoId.trim().length === 0) {
+    throw new RoomError('INVALID_PANO', 'A panorama id is required');
+  }
+  checkGuessPin(resolved.lat, resolved.lng);
+  const distanceKm = haversineKm(hide.lat, hide.lng, resolved.lat, resolved.lng);
   const { tier, points } = scoreGuess(distanceKm, room.settings.mapScale);
-  const guess: Guess = { seekerId: seeker.id, targetHiderId, lat, lng, distanceKm, points };
+  const guess: Guess = {
+    seekerId: seeker.id,
+    targetHiderId,
+    panoId: resolved.panoId.trim(),
+    lat: resolved.lat,
+    lng: resolved.lng,
+    distanceKm,
+    points,
+  };
   const idx = room.guesses.findIndex(
     (g) => g.seekerId === seeker.id && g.targetHiderId === targetHiderId,
   );
@@ -494,6 +523,58 @@ export function assignTeam(
   if (t.length > 12) throw new RoomError('INVALID_TEAM', 'Team name must be ≤12 chars');
   if (t === '') delete player.team;
   else player.team = t;
+  return { room, player };
+}
+
+/** Owner adds a server-driven bot seat (lobby only, counts toward MAX_PLAYERS). */
+export function addBot(
+  code: string,
+  requesterId: string | undefined,
+  difficulty: BotDifficulty,
+): { room: Room; player: Player } {
+  const room = getRoom(code);
+  if (!room) throw new RoomError('ROOM_NOT_FOUND', `Room ${normalizeCode(code)} not found`);
+  requireOwner(room, requesterId);
+  requireIdlePhase(room);
+  if (!isBotDifficulty(difficulty)) {
+    throw new RoomError('INVALID_DIFFICULTY', 'Bot difficulty must be EASY|MEDIUM|HARD');
+  }
+  if (room.players.size >= MAX_PLAYERS) {
+    throw new RoomError('ROOM_FULL', `Room is full (max ${MAX_PLAYERS} players)`);
+  }
+  let name = '';
+  for (let i = 1; i < 100 && !name; i++) {
+    const candidate = `Bot ${i}`;
+    if (!findPlayerByName(room, candidate)) name = candidate;
+  }
+  if (!name) throw new RoomError('INVALID_NAME', 'Could not allocate a bot name');
+  const player: Player = {
+    id: randomUUID(),
+    name,
+    connected: true,
+    score: 0,
+    isBot: true,
+    botDifficulty: difficulty,
+  };
+  room.players.set(player.id, player);
+  return { room, player };
+}
+
+/** Owner removes a bot seat; a bot holding the seeker slot releases it. */
+export function removeBot(
+  code: string,
+  requesterId: string | undefined,
+  playerId: string,
+): { room: Room; player: Player } {
+  const room = getRoom(code);
+  if (!room) throw new RoomError('ROOM_NOT_FOUND', `Room ${normalizeCode(code)} not found`);
+  requireOwner(room, requesterId);
+  requireIdlePhase(room);
+  const player = room.players.get(playerId);
+  if (!player) throw new RoomError('NOT_IN_ROOM', 'Player not in room');
+  if (!player.isBot) throw new RoomError('NOT_A_BOT', 'Only bot seats can be removed');
+  room.players.delete(playerId);
+  if (room.settings.seekerId === playerId) delete room.settings.seekerId;
   return { room, player };
 }
 

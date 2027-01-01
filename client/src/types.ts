@@ -1,6 +1,7 @@
 // Shared client-side shapes — mirrors server/rooms.ts contracts exactly.
 export type MapScale = 'WORLD' | 'CONTINENT' | 'COUNTRY' | 'CITY';
 export type GameMode = 'CLASSIC' | '1V1' | 'TEAMS';
+export type BotDifficulty = 'EASY' | 'MEDIUM' | 'HARD';
 
 export interface RoomSettings {
   mapScale: MapScale;
@@ -18,6 +19,8 @@ export interface Player {
   team?: string;
   connected: boolean;
   score: number;
+  isBot?: boolean;
+  botDifficulty?: BotDifficulty;
 }
 
 export interface Guess {

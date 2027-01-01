@@ -28,8 +28,10 @@ function gmaps(): GMaps | null {
 }
 
 /**
- * HideView: zoomable map + pin, Check Street View, Lock Hide, hiding timer
- * with 10s overtime skip. Activates on the server `hiding:started`
+ * HideView (v2 pin → roam → lock): zoomable map + pin as exploration anchor,
+ * Check Street View opens a freely navigable preview, Lock Hide submits the
+ * preview's current panoId (server resolves coordinates itself). Hiding
+ * timer with 10s overtime skip. Activates on the server `hiding:started`
  * event (round flow); `?view=hide` forces it visible for manual testing.
  */
 export function HideView(): HTMLElement {
@@ -47,32 +49,48 @@ export function HideView(): HTMLElement {
   let pin: { lat: number; lng: number } | null = null;
   let panoId: string | null = null;
   let checking = false;
+  let previewViewer: any | null = null;
+  let previewPanoId: string | null = null;
   let locked = false;
   let skipped = false;
   let deadlineMs: number | null = null;
   let frozenNoticed = false;
 
   el.innerHTML = `
-    <div class="card">
-      <h2>Hide your spot</h2>
-      <p class="hint" data-h="status">Waiting for the hiding phase…</p>
-      <p class="hint" data-h="me"></p>
-      <p class="hint" data-h="timer"></p>
-      <div data-h="map" style="height:320px;border-radius:8px;overflow:hidden;background:#0f1419"></div>
-      <p class="hint" data-h="pinline">Click the map to place your pin.</p>
-      <div class="row" data-h="controls" style="margin-top:12px">
-        <button data-act="check" class="secondary">Check Street View</button>
-        <button data-act="lock">Lock Hide</button>
-        <button data-act="preview-timer" class="secondary" data-h="preview-btn" hidden>Preview timer</button>
+    <div class="card play-card">
+      <div class="phase-head">
+        <div>
+          <p class="eyebrow">Phase 02 / Hiding</p>
+          <h2 data-h="title">Vanish.</h2>
+        </div>
+        <div class="phase-clock" data-h="timer"></div>
       </div>
-      <div data-h="pano" style="height:220px;border-radius:8px;overflow:hidden;margin-top:12px;background:#0f1419"></div>
+      <p class="hint status-line" data-h="status">Waiting for the hiding phase…</p>
+      <p class="hint me-line" data-h="me"></p>
+      <div class="play-grid">
+        <section class="module">
+          <div class="module-head"><span>Terrain / drop zone</span><span class="mono">Map</span></div>
+          <div class="map-frame"><div data-h="map"></div></div>
+          <p class="hint" data-h="pinline">Click the map to place your pin.</p>
+          <div class="row" data-h="controls">
+            <button data-act="check" class="secondary">Check Street View</button>
+            <button data-act="lock">Lock Hide</button>
+            <button data-act="preview-timer" class="secondary" data-h="preview-btn" hidden>Preview timer</button>
+          </div>
+        </section>
+        <section class="module">
+          <div class="module-head"><span>Street view / live feed</span><span class="mono">POV</span></div>
+          <div class="pano-frame"><div data-h="pano"></div></div>
+          <p class="feed" data-h="spy"></p>
+        </section>
+      </div>
       <p class="hint" data-h="mates"></p>
-      <p class="hint" data-h="spy"></p>
       <p class="error" data-h="error"></p>
       <p class="notice" data-h="notice"></p>
     </div>`;
 
   const q = <T extends HTMLElement = HTMLElement>(sel: string): T => el.querySelector(sel) as T;
+  const titleLine = q('[data-h="title"]');
   const statusLine = q('[data-h="status"]');
   const meLine = q('[data-h="me"]');
   const timerLine = q('[data-h="timer"]');
@@ -98,6 +116,9 @@ export function HideView(): HTMLElement {
   /** Latest seeker probe marker per target hider. */
   let probes = new Map<string, any>();
   let spyFeed = '';
+  /** Read-only live seeker feed (v2 spectate). Rebuilt per pano, POV-updated per frame. */
+  let spyViewer: any | null = null;
+  let spyPanoId: string | null = null;
 
   function phaseNow() {
     if (deadlineMs === null) return 'active' as const;
@@ -111,6 +132,17 @@ export function HideView(): HTMLElement {
   function render() {
     const seekerView = amSeeker();
     const spectate = !!room && room.phase === 'SEEKING' && !seekerView && !previewMode;
+    el.classList.toggle('is-seeker', seekerView);
+    el.classList.toggle('is-spectate', spectate);
+    titleLine.textContent = seekerView
+      ? 'Hold the line.'
+      : spectate
+        ? 'Watch the hunt.'
+        : locked
+          ? 'Locked in.'
+          : skipped
+            ? 'Sitting out.'
+            : 'Vanish.';
     mapDiv.style.display = seekerView ? 'none' : '';
     pinLine.style.display = seekerView ? 'none' : '';
     controlsRow.style.display = seekerView || spectate ? 'none' : '';
@@ -140,12 +172,12 @@ export function HideView(): HTMLElement {
       statusLine.textContent = 'No lock in time — you sit out this round.';
     } else if (deadlineMs === null) {
       statusLine.textContent = previewMode
-        ? 'Preview mode — place a pin, check Street View, lock.'
+        ? 'Preview mode — place a pin, explore Street View, lock.'
         : 'Waiting for the hiding phase…';
     } else if (phaseNow() === 'overtime') {
       statusLine.textContent = `Overtime — lock your hide now or sit out.`;
     } else {
-      statusLine.textContent = 'Hiding open — place a pin with Street View coverage.';
+      statusLine.textContent = 'Hiding open — pin a starting point with Street View coverage.';
     }
     if (deadlineMs !== null && !locked && !skipped) {
       const left = hideRemainingSec(Date.now(), deadlineMs, HIDER_OVERTIME_SEC);
@@ -156,10 +188,16 @@ export function HideView(): HTMLElement {
     }
     pinLine.textContent = pin
       ? `Pin: ${pin.lat.toFixed(5)}, ${pin.lng.toFixed(5)} — ${
-          checking ? 'checking Street View…' : panoId ? 'Street View found.' : 'no panorama within 50m.'
+          checking
+            ? 'checking Street View…'
+            : panoId
+              ? previewPanoId && previewPanoId !== panoId
+                ? 'roamed elsewhere — lock uses your current view.'
+                : 'Street View found — explore it below, then lock.'
+              : 'no panorama within 50m.'
         }`
       : 'Click the map to place your pin.';
-    lockBtn.disabled = !(pin && panoId && !locked && !skipped && phaseNow() !== 'closed');
+    lockBtn.disabled = !(previewPanoId && !locked && !skipped && phaseNow() !== 'closed');
     checkBtn.disabled = !pin || checking || locked || skipped;
     matesLine.textContent = room ? `${room.hideCount} hide(s) locked in this room.` : '';
     if (mapError) errorLine.textContent = mapError;
@@ -217,6 +255,9 @@ export function HideView(): HTMLElement {
   function setPin(next: { lat: number; lng: number }) {
     pin = next;
     panoId = null;
+    previewPanoId = null;
+    previewViewer = null;
+    panoDiv.innerHTML = '';
     marker?.setPosition(next);
     marker?.setVisible(true);
     render();
@@ -244,7 +285,10 @@ export function HideView(): HTMLElement {
     }
   }
 
-  /** Render a panorama by id, surfacing load failures instead of staying black. */
+  /**
+   * Explorable preview around the pin. Tracks its panoId as the hider
+   * roams — that pano is what Lock Hide submits.
+   */
   function showPanoById(id: string): boolean {
     const maps = gmaps();
     if (!maps) {
@@ -252,18 +296,30 @@ export function HideView(): HTMLElement {
       return false;
     }
     try {
-      const viewer = new maps.StreetViewPanorama(panoDiv, {
+      previewViewer = new maps.StreetViewPanorama(panoDiv, {
         pano: id,
         pov: { heading: 0, pitch: 0 },
         zoom: 1,
-        linksControl: false,
+        linksControl: true,
         addressControl: false,
-        clickToGo: false,
+        clickToGo: true,
       });
-      viewer.addListener('status_changed', () => {
+      previewPanoId = id;
+      previewViewer.addListener('pano_changed', () => {
         try {
-          if (viewer.getStatus() !== 'OK') {
-            errorLine.textContent = `Street View failed to load (${viewer.getStatus()}).`;
+          const next = previewViewer.getPano();
+          if (typeof next === 'string' && next.length > 0 && next !== previewPanoId) {
+            previewPanoId = next;
+            render();
+          }
+        } catch {
+          // Ignore pano probe errors.
+        }
+      });
+      previewViewer.addListener('status_changed', () => {
+        try {
+          if (previewViewer.getStatus() !== 'OK') {
+            errorLine.textContent = `Street View failed to load (${previewViewer.getStatus()}).`;
           }
         } catch {
           // Ignore status probe errors.
@@ -288,14 +344,14 @@ export function HideView(): HTMLElement {
       return;
     }
     if (showPanoById(panoId)) {
-      noticeLine.textContent = 'Panorama preview — the seeker cannot move from here either.';
+      noticeLine.textContent = 'Explore freely — lock uses wherever you end up.';
     }
   }
 
   async function doLock(auto = false) {
     errorLine.textContent = '';
-    if (!pin || !panoId || locked || skipped) return;
-    const res = await emitAck(socket, 'lockHide', { code: code(), lat: pin.lat, lng: pin.lng, panoId });
+    if (!previewPanoId || locked || skipped) return;
+    const res = await emitAck(socket, 'lockHide', { code: code(), panoId: previewPanoId });
     if (!res.ok) {
       if (!auto) errorLine.textContent = res.error ?? 'Lock failed';
       return;
@@ -303,8 +359,6 @@ export function HideView(): HTMLElement {
     locked = true;
     marker?.setDraggable(false);
     noticeLine.textContent = auto ? 'Pin frozen at timer end — hide auto-locked.' : 'Hide locked.';
-    // Confirm what the seeker will see.
-    if (panoId) showPanoById(panoId);
     render();
   }
 
@@ -314,8 +368,8 @@ export function HideView(): HTMLElement {
     if (phase !== 'active' && !frozenNoticed) {
       frozenNoticed = true;
       marker?.setDraggable(false);
-      // Best effort: freeze the pin into a lock if coverage is confirmed.
-      if (panoId) void doLock(true);
+      // Best effort: freeze into a lock from the current preview view.
+      if (previewPanoId) void doLock(true);
     }
     if (phase === 'closed') {
       skipped = true;
@@ -344,6 +398,8 @@ export function HideView(): HTMLElement {
       }
     });
     probes = new Map();
+    spyViewer = null;
+    spyPanoId = null;
   }
 
   /** Latest seeker probe per target hider, right on the hide map. */
@@ -389,6 +445,9 @@ export function HideView(): HTMLElement {
     locked = false;
     skipped = false;
     panoId = null;
+    previewPanoId = null;
+    previewViewer = null;
+    panoDiv.innerHTML = '';
     frozenNoticed = false;
     spyFeed = '';
     clearProbes();
@@ -428,6 +487,68 @@ export function HideView(): HTMLElement {
         `Seeker probing near ${payload.region.lat}, ${payload.region.lng} ` +
         `for ${nameOf(payload.targetHiderId)}.`;
       render();
+    },
+  );
+  /** Render one feed frame: rebuild on pano switches, POV/zoom otherwise (no reload). */
+  function applyFeedView(panoId: string, heading: number, pitch: number, zoom: number) {
+    const maps = gmaps();
+    if (!maps) return;
+    // Read-only feed: no movement controls, no listeners that emit.
+    try {
+      if (!spyViewer || spyPanoId !== panoId) {
+        spyViewer = new maps.StreetViewPanorama(panoDiv, {
+          pano: panoId,
+          pov: { heading, pitch },
+          zoom,
+          linksControl: false,
+          addressControl: false,
+          clickToGo: false,
+          scrollwheel: false,
+          disableDefaultUI: true,
+        });
+        spyPanoId = panoId;
+      } else {
+        spyViewer.setPov({ heading, pitch });
+        spyViewer.setZoom(zoom);
+      }
+    } catch {
+      // Ignore feed errors; the text feed in spyLine keeps running.
+    }
+  }
+
+  /**
+   * Debounced pano switches (free-tier): rapid roaming renders only the
+   * settled pano — one load per pause, not per frame. POV-only frames
+   * bypass this and stay live via applyFeedView.
+   */
+  const debouncedFeedSwitch = debounce(
+    (panoId: string, heading: number, pitch: number, zoom: number) => {
+      // The round may have ended while waiting out the quiet period.
+      if (!room || room.phase !== 'SEEKING') return;
+      applyFeedView(panoId, heading, pitch, zoom);
+    },
+    400,
+  );
+
+  socket.on(
+    'seekerViewUpdate',
+    (payload: { roomCode: string; panoId: string; heading: number; pitch: number; zoom: number }) => {
+      if (payload.roomCode !== code()) return;
+      if (amSeeker() || previewMode) return;
+      if (!room || room.phase !== 'SEEKING') return;
+      if (
+        typeof payload.panoId !== 'string' ||
+        !Number.isFinite(payload.heading) ||
+        !Number.isFinite(payload.pitch) ||
+        !Number.isFinite(payload.zoom)
+      ) {
+        return;
+      }
+      if (!spyViewer || spyPanoId !== payload.panoId) {
+        debouncedFeedSwitch(payload.panoId, payload.heading, payload.pitch, payload.zoom);
+      } else {
+        applyFeedView(payload.panoId, payload.heading, payload.pitch, payload.zoom);
+      }
     },
   );
   socket.on('guess:locked', (payload: { roomCode: string; guess: Guess; tier: string }) => {

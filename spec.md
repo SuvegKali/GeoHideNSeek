@@ -68,3 +68,45 @@ Guess { seekerId: string, targetHiderId: string, lat: number, lng: number, dista
 - Pass timeout tests: hider no-lock → 10s overtime → skipped; seeker timeout → scored as-is; seeker disconnect 30s → round ends; hider disconnect → rejoins next round.
 - Deliver README with setup, Maps Platform billing/free-tier note, LAN testing (same Wi-Fi via `http://<host-ip>:3000` + 2 incognito windows), and scoring tuning guide.
 - Hand to coding agent with no open questions on modes, timers, scoring, or disconnects.
+
+## v2: Free-Roam Seeking & Live Spectate
+
+### Problem Statement
+Seeking currently locks the seeker to one static panorama per hider with no movement, and hiders get almost no visibility into what the seeker is doing while they wait. Update seeking to let the seeker navigate freely through Street View like GeoGuessr, lock their guess directly from wherever they end up, and broadcast their live panorama view to hiders so watching the seek is actually engaging.
+
+### Acceptance Criteria
+- When the seeker is viewing a hider's panorama, the system shall allow free navigation to adjacent panoramas via Street View's built-in movement controls, with no radius restriction.
+- The system shall remove the separate map-pin guessing step. When the seeker clicks `Lock Guess`, the system shall use their current panorama's location as the guess, with no additional pin placement required.
+- When the seeker moves, pans, or zooms, the system shall broadcast their current view state (`panoId`, heading, pitch, zoom) to every hider in the room, throttled to at most 4 updates/second per seeker.
+- Hiders in spectate mode shall render the seeker's live panorama feed read-only, matching the broadcast view state, not just a position indicator.
+- The system shall keep computing score the same way as before (haversine distance from guess location to the hider's actual `lat/lng`, scored against the existing `config/scoring.ts` thresholds) — only the source of the guess location changes.
+
+### Technical Design
+**Data contract change:** Add `panoId` to `Guess` for traceability; `lat`/`lng` are unchanged in shape but are now resolved from the locked panorama rather than a map pin.
+```ts
+Guess { seekerId: string, targetHiderId: string, panoId: string, lat: number, lng: number, distanceKm: number, points: number }
+```
+
+**New socket event:** `seekerViewUpdate` — seeker-to-server-to-room, payload `{ panoId: string, heading: number, pitch: number, zoom: number }`, throttled client-side before emit.
+
+**Files touched:**
+- `client/app/SeekView` — remove map-pin guess UI; wire Street View's navigation arrows; add `Lock Guess` bound to the currently loaded `panoId`.
+- `client/app/HideView` or a new spectate component — render the broadcast `seekerViewUpdate` state as a read-only live panorama for hiders.
+- `client/maps.ts` — add a helper to resolve `lat/lng` for a given `panoId`.
+- `server/index.ts` — handle `seekerViewUpdate` (relay to room, server does not need to persist every frame); update the `lockGuess` handler.
+- `server/game.ts` / `server/scoring.ts` — score using server-resolved coordinates, not client-submitted ones (see guardrail below).
+
+### Constraints & Guardrails
+- Do NOT trust a client-submitted `lat/lng` for scoring. On `Lock Guess`, the server shall resolve the authoritative location from `panoId` itself (Street View Service lookup), the same way `Hide` locations are already validated, so a client can't spoof coordinates to cheat.
+- Debounce navigation clicks client-side so rapid clicking doesn't fire a new panorama load per pixel of movement; this directly controls Street View API cost under free-roam.
+- Do NOT persist every `seekerViewUpdate` frame server-side — relay only, no history needed for v1.
+- Flag for testing, don't fix blind: Street View panorama coordinates can be offset a few meters from true GPS location, which matters most for the City tier's tight 0.5km Found threshold — verify in practice before assuming the threshold is still right.
+
+### Implementation Plan
+- [ ] Add `maps.ts` helper to resolve `lat/lng` from a `panoId`.
+- [ ] Remove map-pin guess UI from `SeekView`; wire Street View navigation + `Lock Guess` on current `panoId`.
+- [ ] Add `seekerViewUpdate` event: throttled emit (seeker) → relay (server) → render (hider spectate view).
+- [ ] Update server `lockGuess` handler to resolve coordinates server-side from `panoId`, not from client payload.
+- [ ] Add debounce on navigation input to control panorama load rate.
+- [ ] Test: City-tier Found threshold against real panorama offset; adjust `config/scoring.ts` if needed.
+- [ ] Verify two-browser E2E: seeker free-roams, hider watches live feed update in near-real time, lock produces correct score.

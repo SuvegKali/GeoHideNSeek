@@ -1,7 +1,7 @@
 import { getSocket } from '../socket';
 import { loadSession, saveSession } from '../session';
 import { MODE_INFO, regionsFor, type RegionPreset } from '../regions';
-import type { ClientRoom, GameMode, MapScale, Player } from '../types';
+import type { ClientRoom, GameMode, MapScale, Player, BotDifficulty } from '../types';
 import type { Socket } from 'socket.io-client';
 
 interface AckRes {
@@ -33,49 +33,114 @@ export function LobbyView(): HTMLElement {
   let settingsDirty = false;
 
   el.innerHTML = `
-    <div class="card" data-part="entry">
-      <h2>Join or create a room</h2>
-      <div class="row">
-        <div class="field"><label>Display name</label><input data-f="name" maxlength="20" /></div>
-        <div class="field"><label>Room code</label><input data-f="code" maxlength="6" style="text-transform:uppercase" /></div>
+    <div class="card entry-card" data-part="entry">
+      <div class="hero-copy">
+        <p class="eyebrow">Field briefing / 01</p>
+        <h2 class="hero-title">Disappear.<br /><span class="outline">Then</span><br /><em>watch them hunt.</em></h2>
+        <p class="hero-lede">A social geography standoff. Drop somewhere real on Street View, lock your panorama, and let the seeker try to close the distance.</p>
+        <ol class="brief-list">
+          <li><span>01</span><div><b>Drop</b>Pin a place with Street View. Roam before you commit.</div></li>
+          <li><span>02</span><div><b>Roam</b>The seeker follows linked panoramas, hunting for clues.</div></li>
+          <li><span>03</span><div><b>Score</b>Distance decides. Precision pays. Survival pays more.</div></li>
+        </ol>
+        <div class="hero-stamp">
+          <span>No accounts</span>
+          <span>No random drops</span>
+          <span>6-char rooms</span>
+        </div>
       </div>
-      <div class="row" style="margin-top:12px">
-        <button data-act="join">Join room</button>
-        <button data-act="rejoin" class="secondary">Rejoin</button>
+      <div class="entry-console">
+        <div class="console-head"><span>Access terminal</span><span class="mono">/ 0x01</span></div>
+        <div class="row">
+          <div class="field"><label>Display name</label><input data-f="name" maxlength="20" placeholder="e.g. Atlas" /></div>
+          <div class="field"><label>Room code</label><input data-f="code" maxlength="6" placeholder="ABC123" style="text-transform:uppercase" /></div>
+        </div>
+        <div class="row" style="margin-top:12px">
+          <button data-act="join">Join room</button>
+          <button data-act="rejoin" class="secondary">Rejoin</button>
+        </div>
+        <div class="rule"></div>
+        <h3>Create a room</h3>
+        <div data-f="create-settings"></div>
+        <div class="row" style="margin-top:12px">
+          <button data-act="create">Create room</button>
+        </div>
+        <div class="rule"></div>
+        <h3>Play vs bot</h3>
+        <div class="row">
+          <div class="field"><label>Bot difficulty</label><select data-f="quick-bot-diff">
+            <option value="EASY">Easy</option>
+            <option value="MEDIUM" selected>Medium</option>
+            <option value="HARD">Hard</option>
+          </select></div>
+        </div>
+        <div class="row" style="margin-top:10px">
+          <button data-act="quick-bot-hide" class="secondary">I hide · bot seeks</button>
+          <button data-act="quick-bot-seek" class="secondary">I seek · bot hides</button>
+        </div>
+        <p class="hint">Quick 1v1 with the settings above — starts immediately.</p>
+        <p class="error" data-f="entry-error"></p>
       </div>
-      <h3>Create a room</h3>
-      <div data-f="create-settings"></div>
-      <div class="row" style="margin-top:12px">
-        <button data-act="create">Create room</button>
-      </div>
-      <p class="error" data-f="entry-error"></p>
     </div>
-    <div class="card" data-part="room" hidden>
-      <div class="row">
-        <div><div class="hint">Room code (share it)</div><div class="room-code" data-f="room-code"></div></div>
-        <div class="field"><label>&nbsp;</label><div class="row">
-          <button data-act="copy" class="secondary">Copy code</button>
-          <button data-act="leave" class="secondary">Leave</button>
-          <button data-act="close" class="secondary" data-f="close-btn" hidden>Close room</button>
-        </div></div>
+    <div class="card room-card" data-part="room" hidden>
+      <div class="room-top">
+        <div class="room-id">
+          <p class="eyebrow">Live session</p>
+          <div class="room-code" data-f="room-code"></div>
+          <p class="share-line" data-f="share-hint"></p>
+        </div>
+        <div class="room-top-right">
+          <ol class="steps" data-f="steps" aria-label="Round progress">
+            <li data-phase="LOBBY">Lobby</li>
+            <li data-phase="HIDING">Hide</li>
+            <li data-phase="SEEKING">Seek</li>
+            <li data-phase="RESULTS">Score</li>
+          </ol>
+          <div class="row room-actions">
+            <button data-act="copy" class="secondary">Copy code</button>
+            <button data-act="leave" class="secondary">Leave</button>
+            <button data-act="close" class="secondary" data-f="close-btn" hidden>Close room</button>
+          </div>
+        </div>
       </div>
-      <p class="hint" data-f="share-hint"></p>
-      <h3>Players</h3>
-      <ul class="players" data-f="players"></ul>
-      <h3>Seeker</h3>
-      <div class="row">
-        <span data-f="seeker-line" class="hint"></span>
-        <button data-act="random-seeker" class="secondary" data-f="random-btn" hidden>Pick random seeker</button>
+      <div class="room-grid">
+        <aside class="room-side">
+          <section class="block">
+            <h3>Players</h3>
+            <ul class="players" data-f="players"></ul>
+          </section>
+          <section class="block">
+            <h3>Bots</h3>
+            <div class="stack" data-f="bot-controls">
+              <div class="field"><label>Difficulty</label><select data-f="bot-diff">
+                <option value="EASY">Easy</option>
+                <option value="MEDIUM" selected>Medium</option>
+                <option value="HARD">Hard</option>
+              </select></div>
+              <button data-act="add-bot" class="secondary">Add bot</button>
+            </div>
+            <p class="hint" data-f="bot-hint"></p>
+          </section>
+          <section class="block">
+            <h3>Seeker</h3>
+            <div class="seeker-line">
+              <span data-f="seeker-line" class="hint"></span>
+              <button data-act="random-seeker" class="secondary" data-f="random-btn" hidden>Pick random seeker</button>
+            </div>
+          </section>
+        </aside>
+        <section class="room-main">
+          <h3 data-f="settings-title">Settings</h3>
+          <div data-f="room-settings"></div>
+          <div class="row" style="margin-top:12px">
+            <button data-act="save" data-f="save-btn" hidden>Save settings</button>
+            <button data-act="start" data-f="start-btn" hidden>Start round</button>
+          </div>
+          <p class="hint" data-f="mode-hint"></p>
+          <p class="error" data-f="room-error"></p>
+          <p class="notice" data-f="room-notice"></p>
+        </section>
       </div>
-      <h3 data-f="settings-title">Settings</h3>
-      <div data-f="room-settings"></div>
-      <div class="row" style="margin-top:12px">
-        <button data-act="save" data-f="save-btn" hidden>Save settings</button>
-        <button data-act="start" data-f="start-btn" hidden>Start round</button>
-      </div>
-      <p class="hint" data-f="mode-hint"></p>
-      <p class="error" data-f="room-error"></p>
-      <p class="notice" data-f="room-notice"></p>
     </div>`;
 
   const q = <T extends HTMLElement = HTMLElement>(sel: string): T => el.querySelector(sel) as T;
@@ -259,12 +324,19 @@ export function LobbyView(): HTMLElement {
     q('[data-f="random-btn"]').hidden = !owner || roundActive;
     q('[data-f="save-btn"]').hidden = !owner || roundActive;
     q('[data-f="start-btn"]').hidden = !owner || roundActive;
+    q('[data-f="bot-controls"]').hidden = !owner || roundActive;
+    q('[data-f="bot-hint"]').textContent = owner
+      ? 'Bots act automatically. Easy guesses far and slowly; Hard guesses tight and fast.'
+      : '';
     playersUl.innerHTML = '';
     for (const p of r.players) {
       const li = document.createElement('li');
       const tags = [
         p.id === r.ownerId ? '<span class="badge">owner</span>' : '',
         r.settings.seekerId === p.id ? '<span class="badge seeker">seeker</span>' : '',
+        p.isBot
+          ? `<span class="badge bot">bot · ${(p.botDifficulty ?? 'MEDIUM').toLowerCase()}</span>`
+          : '',
         p.team ? `<span class="badge">team ${escapeHtml(p.team)}</span>` : '',
         p.connected ? '' : '<span class="badge offline">offline</span>',
       ].join('');
@@ -274,6 +346,13 @@ export function LobbyView(): HTMLElement {
         btn.className = 'secondary';
         btn.textContent = 'Make seeker';
         btn.addEventListener('click', () => void doPickSeeker(p.id));
+        li.appendChild(btn);
+      }
+      if (owner && !roundActive && p.isBot) {
+        const btn = document.createElement('button');
+        btn.className = 'secondary';
+        btn.textContent = 'Remove bot';
+        btn.addEventListener('click', () => void doRemoveBot(p.id));
         li.appendChild(btn);
       }
       if (owner && !roundActive) {
@@ -294,6 +373,14 @@ export function LobbyView(): HTMLElement {
       r.phase === 'HIDING' || r.phase === 'SEEKING'
         ? `Round ${r.roundNo} running — ${r.phase === 'HIDING' ? 'hiders are hiding.' : 'seeker is seeking.'}`
         : lobbyWarnings(r);
+    const order = ['LOBBY', 'HIDING', 'SEEKING', 'RESULTS'];
+    const at = order.indexOf(r.phase);
+    el.querySelectorAll('[data-f="steps"] li').forEach((node) => {
+      const li = node as HTMLElement;
+      const i = order.indexOf(li.getAttribute('data-phase') ?? '');
+      li.classList.toggle('done', i < at);
+      li.classList.toggle('current', i === at);
+    });
   }
 
   function lobbyWarnings(r: ClientRoom): string {
@@ -368,6 +455,56 @@ export function LobbyView(): HTMLElement {
     setRoomKeepForm(res.room);
   }
 
+  async function doAddBot() {
+    if (!room) return;
+    roomError.textContent = '';
+    roomNotice.textContent = '';
+    const difficulty = q<HTMLSelectElement>('[data-f="bot-diff"]').value as BotDifficulty;
+    const res = await emitAck(socket, 'addBot', { code: room.code, difficulty });
+    if (!res.ok || !res.room) return showError(roomError, res);
+    setRoomKeepForm(res.room);
+    roomNotice.textContent = `Bot added (${difficulty.toLowerCase()}).`;
+  }
+
+  async function doRemoveBot(playerId: string) {
+    if (!room) return;
+    roomError.textContent = '';
+    const res = await emitAck(socket, 'removeBot', { code: room.code, playerId });
+    if (!res.ok || !res.room) return showError(roomError, res);
+    setRoomKeepForm(res.room);
+  }
+
+  /** Create a 1v1 vs a bot from the entry form and start immediately. */
+  async function doQuickBot(role: 'hide' | 'seek') {
+    entryError.textContent = '';
+    const name = nameInput.value.trim();
+    if (!name) {
+      entryError.textContent = 'Enter a display name first.';
+      return;
+    }
+    const difficulty = q<HTMLSelectElement>('[data-f="quick-bot-diff"]').value as BotDifficulty;
+    const settings = { ...createForm.read(), mode: '1V1' as GameMode };
+    const created = await emitAck(socket, 'createRoom', { name, settings });
+    if (!created.ok || !created.room || !created.player) return showError(entryError, created);
+    setRoom(created.room, created.player);
+    const added = await emitAck(socket, 'addBot', { code: created.room.code, difficulty });
+    if (!added.ok || !added.player) return showError(roomError, added);
+    const seekerId = role === 'seek' ? created.player.id : added.player.id;
+    const picked = await emitAck(socket, 'pickSeeker', {
+      code: created.room.code,
+      playerId: seekerId,
+    });
+    if (!picked.ok) return showError(roomError, picked);
+    const started = await emitAck(socket, 'startRound', { code: created.room.code });
+    if (!started.ok) {
+      roomNotice.textContent = started.error ?? 'Could not start the round';
+      return;
+    }
+    if (started.room) setRoomKeepForm(started.room);
+    roomNotice.textContent =
+      role === 'hide' ? 'You hide — the bot is seeking.' : 'You seek — the bot is hiding.';
+  }
+
   async function doStart() {
     if (!room) return;
     roomError.textContent = '';
@@ -410,6 +547,9 @@ export function LobbyView(): HTMLElement {
     else if (act === 'rejoin') void doRejoin();
     else if (act === 'save') void doSave();
     else if (act === 'random-seeker') void doPickSeeker();
+    else if (act === 'add-bot') void doAddBot();
+    else if (act === 'quick-bot-hide') void doQuickBot('hide');
+    else if (act === 'quick-bot-seek') void doQuickBot('seek');
     else if (act === 'start') void doStart();
     else if (act === 'close') void doClose();
     else if (act === 'leave') doLeave();

@@ -33,14 +33,26 @@ export function ResultsView(): HTMLElement {
   }
 
   el.innerHTML = `
-    <div class="card">
-      <h2 data-r="title">Round results</h2>
+    <div class="card results-card">
+      <div class="phase-head">
+        <div>
+          <p class="eyebrow">Round complete / Final report</p>
+          <h2 data-r="title">Round results</h2>
+        </div>
+        <div class="result-stamp">Final</div>
+      </div>
       <p class="hint" data-r="reason"></p>
-      <h3>Guesses</h3>
-      <ul class="players" data-r="guesses"></ul>
-      <h3>Totals</h3>
-      <ul class="players" data-r="totals"></ul>
-      <div class="row" style="margin-top:12px">
+      <div class="results-grid">
+        <section class="module">
+          <div class="module-head"><span>Field report</span><span class="mono">Log</span></div>
+          <ul class="players" data-r="guesses"></ul>
+        </section>
+        <section class="module">
+          <div class="module-head"><span>Standings</span><span class="mono">Total</span></div>
+          <ul class="players standings" data-r="totals"></ul>
+        </section>
+      </div>
+      <div class="row" style="margin-top:16px">
         <button data-act="dismiss" class="secondary">Back to lobby</button>
       </div>
     </div>`;

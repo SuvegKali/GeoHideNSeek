@@ -9,6 +9,7 @@ import cors from 'cors';
 import {
   SEEKER_GRACE_SEC,
   RoomError,
+  addBot,
   assignTeam,
   closeRoom,
   createRoom,
@@ -18,12 +19,14 @@ import {
   markDisconnected,
   pickSeeker,
   rejoinRoom,
+  removeBot,
   anonymizedPins,
   getHideForSeeker,
   setGuess,
   setHide,
   toClientRoom,
   updateSettings,
+  type BotDifficulty,
   type ClientRoom,
   type Player,
   type Room,
@@ -37,9 +40,11 @@ import {
   maybeStartSeeking,
   onHidingEnded,
   onSeekingEnded,
+  resolvePanoLocation,
   startRound,
   type RoundEvents,
 } from './game.js';
+import { cancelBots, onHidingStarted, onSeekingStarted, type BotHooks } from './bots.js';
 
 const PORT = Number(process.env.PORT ?? 3001);
 // Overridable for tests (spec default: 30s).
@@ -88,7 +93,10 @@ function scheduleHidingClock(code: string, delayMs: number) {
     code,
     setTimeout(() => {
       const res = onHidingEnded(code, roundEvents);
-      if (res) scheduleSeekingClock(code, Math.max(0, (res.room.seekingEndsAtMs ?? Date.now()) - Date.now()));
+      if (res) {
+        scheduleSeekingClock(code, Math.max(0, (res.room.seekingEndsAtMs ?? Date.now()) - Date.now()));
+        onSeekingStarted(code, botHooks);
+      }
     }, Math.max(0, delayMs)),
   );
 }
@@ -100,6 +108,7 @@ function scheduleSeekingClock(code: string, delayMs: number) {
     setTimeout(() => {
       roundTimers.delete(code);
       onSeekingEnded(code, roundEvents, 'timeout');
+      cancelBots(code);
     }, Math.max(0, delayMs)),
   );
 }
@@ -113,6 +122,68 @@ function broadcastRoomState(code: string) {
   const room = getRoom(code);
   if (room) io.to(code).emit('room:state', { room: toClientRoom(room) });
 }
+
+/**
+ * Authoritative hide lock shared by human sockets and bots. Resolved
+ * coordinates/panoId come from the caller (socket: metadata lookup; bot:
+ * nearest-pano lookup), never from a client payload.
+ */
+function performLockHide(
+  code: string,
+  playerId: string,
+  resolved: { panoId: string; lat: number; lng: number },
+): { room: Room; hide: { playerId: string; lat: number; lng: number; panoId: string } } {
+  const { room, hide } = setHide(code, playerId, resolved);
+  io.to(room.code).emit('hide:locked', {
+    roomCode: room.code,
+    pins: anonymizedPins(room),
+    count: room.hides.size,
+  });
+  // All hiders locked → seeking starts now, timer or not.
+  const started = maybeStartSeeking(room.code, roundEvents);
+  if (started) {
+    scheduleSeekingClock(
+      room.code,
+      Math.max(0, (started.room.seekingEndsAtMs ?? Date.now()) - Date.now()),
+    );
+    onSeekingStarted(room.code, botHooks);
+  }
+  broadcastRoomState(room.code);
+  return { room, hide };
+}
+
+/** Authoritative guess lock shared by human sockets and bots. */
+function performLockGuess(
+  code: string,
+  seekerId: string,
+  targetHiderId: string,
+  resolved: { panoId: string; lat: number; lng: number },
+) {
+  const { room, guess, tier } = setGuess(code, seekerId, targetHiderId, resolved);
+  io.to(room.code).emit('guess:locked', { roomCode: room.code, guess, tier });
+  // All hides guessed → score now, timer or not (skips bonus on a finished round).
+  const finished = maybeEndSeeking(room.code, roundEvents);
+  if (finished) {
+    clearRoundTimer(room.code);
+    cancelBots(room.code);
+  } else if (tier === 'FOUND') {
+    addBonusTime(room.code, roundEvents);
+  }
+  broadcastRoomState(room.code);
+  return { room, guess, tier };
+}
+
+const botHooks: BotHooks = {
+  broadcast: (code, event, payload) => {
+    io.to(code).emit(event, payload);
+  },
+  performHide: (code, playerId, resolved) => {
+    performLockHide(code, playerId, resolved);
+  },
+  performGuess: (code, seekerId, targetHiderId, resolved) => {
+    performLockGuess(code, seekerId, targetHiderId, resolved);
+  },
+};
 
 function clearSeekerGrace(code: string) {
   const t = seekerGraceTimers.get(code);
@@ -143,6 +214,7 @@ function startSeekerGrace(code: string, seeker: Player) {
     if (room.phase === 'HIDING' || room.phase === 'SEEKING') {
       // Score the round as-is per spec.
       clearRoundTimer(code);
+      cancelBots(code);
       endRound(code, roundEvents, 'seeker-timeout');
     } else {
       broadcastRoomState(code);
@@ -202,7 +274,7 @@ io.on('connection', (socket) => {
         const room = getRoom(payload?.code);
         const existing = room && findPlayerByName(room, payload?.name ?? '');
         const holder = existing && playerSocket.get(existing.id);
-        if (room && existing && (!holder || !io.sockets.sockets.has(holder))) {
+        if (room && existing && !existing.isBot && (!holder || !io.sockets.sockets.has(holder))) {
           existing.connected = true;
           completeRejoin(socket, room, existing, ack);
           return;
@@ -234,6 +306,7 @@ io.on('connection', (socket) => {
       if (ctx.playerId !== room.ownerId) throw new RoomError('NOT_OWNER', 'Only the owner can close the room');
       clearSeekerGrace(room.code);
       clearRoundTimer(room.code);
+      cancelBots(room.code);
       for (const pid of room.players.keys()) playerSocket.delete(pid);
       closeRoom(room.code);
       io.to(room.code).emit('room:closed', { roomCode: room.code });
@@ -292,13 +365,49 @@ io.on('connection', (socket) => {
     },
   );
 
+  // Lobby ops (owner-only): add/remove server-driven bot seats.
+  socket.on(
+    'addBot',
+    (
+      payload: { code: string; difficulty: BotDifficulty },
+      ack?: Ack,
+    ) => {
+      try {
+        const ctx = socket.data as SocketCtx;
+        const { room, player } = addBot(payload?.code, ctx.playerId, payload?.difficulty);
+        const roomDto = toClientRoom(room);
+        ack?.({ ok: true, room: roomDto, player });
+        broadcastRoomState(room.code);
+      } catch (e) {
+        ack?.(errPayload(e));
+      }
+    },
+  );
+
+  socket.on(
+    'removeBot',
+    (payload: { code: string; playerId: string }, ack?: Ack) => {
+      try {
+        const ctx = socket.data as SocketCtx;
+        const { room } = removeBot(payload?.code, ctx.playerId, payload?.playerId);
+        const roomDto = toClientRoom(room);
+        ack?.({ ok: true, room: roomDto });
+        broadcastRoomState(room.code);
+      } catch (e) {
+        ack?.(errPayload(e));
+      }
+    },
+  );
+
   // Round flow: owner starts (LOBBY/RESULTS → HIDING); clocks chain hiding → seeking → scored.
   socket.on('startRound', (payload: { code: string }, ack?: Ack) => {
     try {
       const ctx = socket.data as SocketCtx;
       const { room, hidingInMs } = startRound(payload?.code, ctx.playerId, roundEvents);
+      cancelBots(room.code);
       clearSeekerGrace(room.code);
       scheduleHidingClock(room.code, hidingInMs);
+      onHidingStarted(room.code, botHooks);
       ack?.({ ok: true, room: toClientRoom(room) });
     } catch (e) {
       ack?.(errPayload(e));
@@ -315,6 +424,7 @@ io.on('connection', (socket) => {
         throw new RoomError('NOT_OWNER', 'Only the room owner can end a round');
       }
       clearRoundTimer(room.code);
+      cancelBots(room.code);
       const { results } = endRound(room.code, roundEvents, 'owner-ended');
       ack?.({ ok: true, results, room: toClientRoom(room) });
     } catch (e) {
@@ -322,35 +432,24 @@ io.on('connection', (socket) => {
     }
   });
 
-  // Hiding: lock a Street View hide (panoId required). Phase gating lands with the round flow.
+  // Hiding: lock from the hider's current panorama (v2 pin → roam → lock).
+  // Coordinates are resolved server-side from panoId — client lat/lng is
+  // never trusted for hides.
   socket.on(
     'lockHide',
-    (payload: { code: string; lat: number; lng: number; panoId: string }, ack?: Ack) => {
+    async (payload: { code: string; panoId: string }, ack?: Ack) => {
       try {
         const ctx = socket.data as SocketCtx;
         if (!ctx.playerId) throw new RoomError('NOT_IN_ROOM', 'Join a room first');
-        const { room, hide } = setHide(
-          payload?.code,
-          ctx.playerId,
-          Number(payload?.lat),
-          Number(payload?.lng),
-          payload?.panoId,
-        );
-        ack?.({ ok: true, hide, room: toClientRoom(room) });
-        io.to(room.code).emit('hide:locked', {
-          roomCode: room.code,
-          pins: anonymizedPins(room),
-          count: room.hides.size,
+        const panoId = typeof payload?.panoId === 'string' ? payload.panoId.trim() : '';
+        if (!panoId) throw new RoomError('INVALID_PANO', 'A panorama id is required');
+        const loc = await resolvePanoLocation(panoId);
+        const { room, hide } = performLockHide(payload?.code, ctx.playerId, {
+          panoId,
+          lat: loc.lat,
+          lng: loc.lng,
         });
-        // All hiders locked → seeking starts now, timer or not.
-        const started = maybeStartSeeking(room.code, roundEvents);
-        if (started) {
-          scheduleSeekingClock(
-            room.code,
-            Math.max(0, (started.room.seekingEndsAtMs ?? Date.now()) - Date.now()),
-          );
-        }
-        broadcastRoomState(room.code);
+        ack?.({ ok: true, hide, room: toClientRoom(room) });
       } catch (e) {
         ack?.(errPayload(e));
       }
@@ -401,26 +500,66 @@ io.on('connection', (socket) => {
     },
   );
 
-  // Seeking: lock a guess (distance + tier/points scored server-side).
+  // Seeking: live view-state relay (v2 free-roam). Relay only — the server
+  // persists nothing per frame; the client throttles to at most 4/s.
   socket.on(
-    'lockGuess',
-    (payload: { code: string; targetHiderId: string; lat: number; lng: number }, ack?: Ack) => {
+    'seekerViewUpdate',
+    (payload: { code: string; targetHiderId: string; panoId: string; heading: number; pitch: number; zoom: number }, ack?: Ack) => {
       try {
         const ctx = socket.data as SocketCtx;
-        const { room, guess, tier } = setGuess(
+        const room = getRoom(payload?.code);
+        if (!room) throw new RoomError('ROOM_NOT_FOUND', 'Room not found');
+        if (room.phase !== 'SEEKING') throw new RoomError('WRONG_PHASE', 'Seeking is not running');
+        if (room.settings.seekerId !== ctx.playerId) throw new RoomError('NOT_SEEKER', 'Only the seeker can do this');
+        const target = room.players.get(payload?.targetHiderId);
+        if (!target) throw new RoomError('NOT_IN_ROOM', 'Target hider not in room');
+        const panoId = typeof payload?.panoId === 'string' ? payload.panoId.trim() : '';
+        if (!panoId) throw new RoomError('INVALID_PANO', 'A panorama id is required');
+        const heading = payload?.heading;
+        const pitch = payload?.pitch;
+        const zoom = payload?.zoom;
+        if (
+          typeof heading !== 'number' || !Number.isFinite(heading) ||
+          typeof pitch !== 'number' || !Number.isFinite(pitch) ||
+          typeof zoom !== 'number' || !Number.isFinite(zoom)
+        ) {
+          throw new RoomError('INVALID_VIEW', 'View state must be finite numbers');
+        }
+        socket.to(room.code).emit('seekerViewUpdate', {
+          roomCode: room.code,
+          seekerId: ctx.playerId,
+          targetHiderId: target.id,
+          panoId,
+          heading,
+          pitch,
+          zoom,
+        });
+        ack?.({ ok: true });
+      } catch (e) {
+        ack?.(errPayload(e));
+      }
+    },
+  );
+
+  // Seeking: lock a guess from the seeker's current panorama (v2 free-roam).
+  // Coordinates are resolved server-side from panoId — client lat/lng is
+  // never trusted for scoring.
+  socket.on(
+    'lockGuess',
+    async (payload: { code: string; targetHiderId: string; panoId: string }, ack?: Ack) => {
+      try {
+        const ctx = socket.data as SocketCtx;
+        if (!ctx.playerId) throw new RoomError('NOT_IN_ROOM', 'Join a room first');
+        const panoId = typeof payload?.panoId === 'string' ? payload.panoId.trim() : '';
+        if (!panoId) throw new RoomError('INVALID_PANO', 'A panorama id is required');
+        const loc = await resolvePanoLocation(panoId);
+        const { room, guess, tier } = performLockGuess(
           payload?.code,
           ctx.playerId,
           payload?.targetHiderId,
-          Number(payload?.lat),
-          Number(payload?.lng),
+          { panoId, lat: loc.lat, lng: loc.lng },
         );
         ack?.({ ok: true, guess, tier, room: toClientRoom(room) });
-        io.to(room.code).emit('guess:locked', { roomCode: room.code, guess, tier });
-        // All hides guessed → score now, timer or not (skips bonus on a finished round).
-        const finished = maybeEndSeeking(room.code, roundEvents);
-        if (finished) clearRoundTimer(room.code);
-        else if (tier === 'FOUND') addBonusTime(room.code, roundEvents);
-        broadcastRoomState(room.code);
       } catch (e) {
         ack?.(errPayload(e));
       }
