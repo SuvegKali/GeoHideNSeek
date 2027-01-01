@@ -11,10 +11,10 @@ app.innerHTML = `
     <a class="brand" href="/" aria-label="GeoHideNSeek home">
       <svg class="brand-mark" viewBox="0 0 56 56" aria-hidden="true">
         <rect x="1" y="1" width="54" height="54" fill="currentColor"/>
-        <circle cx="28" cy="28" r="17" fill="none" stroke="#e8501f" stroke-width="2"/>
-        <path d="M28 3v13M28 40v13M3 28h13M40 28h13" stroke="#e8501f" stroke-width="2"/>
-        <path d="M28 11 L32.5 28 L28 45 L23.5 28 Z" fill="#ece7db"/>
-        <circle cx="28" cy="28" r="2.6" fill="#131311"/>
+        <circle cx="28" cy="28" r="17" fill="none" stroke="#f2b63d" stroke-width="2"/>
+        <path d="M28 3v13M28 40v13M3 28h13M40 28h13" stroke="#f2b63d" stroke-width="2"/>
+        <path d="M28 11 L32.5 28 L28 45 L23.5 28 Z" fill="#0b0e0a"/>
+        <circle cx="28" cy="28" r="2.6" fill="#f2b63d"/>
       </svg>
       <span class="brand-copy">
         <span class="brand-cap">Field operations / No. 001</span>

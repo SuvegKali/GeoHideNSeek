@@ -67,10 +67,14 @@ export function SeekView(): HTMLElement {
           <p class="eyebrow">Phase 03 / Seeking</p>
           <h2>Close in.</h2>
         </div>
-        <div class="phase-clock" data-s="timer"></div>
+        <div class="phase-tools">
+          <div class="phase-clock" data-s="timer"></div>
+          <button class="secondary" data-act="toggle-rail" data-s="rail-toggle">Hide targets</button>
+        </div>
       </div>
       <p class="hint status-line" data-s="status">Waiting for the seeking phase…</p>
       <p class="hint me-line" data-s="me"></p>
+      <div class="target-chips" data-s="chips"></div>
       <div class="seek-grid">
         <aside class="hunter-rail">
           <section class="module">
@@ -82,7 +86,7 @@ export function SeekView(): HTMLElement {
         <div class="seek-main">
           <section class="module recon-module">
             <div class="module-head"><span>Captured panorama</span><span class="mono">Recon</span></div>
-            <div class="pano-frame"><div data-s="pano"></div></div>
+            <div class="pano-frame"><div data-s="pano"></div><div class="ops-compass" data-s="compass"><span data-s="compass-arrow">↑</span><small data-s="compass-deg">0°</small></div></div>
             <p class="hint" data-s="viewline">Pick a hider to load their panorama.</p>
           </section>
           <section class="module guess-module" data-s="lockbox">
@@ -124,6 +128,11 @@ export function SeekView(): HTMLElement {
   const errorLine = q('[data-s="error"]');
   const noticeLine = q('[data-s="notice"]');
   const lockBtn = q<HTMLButtonElement>('[data-act="lock"]');
+  const railToggle = q<HTMLButtonElement>('[data-s="rail-toggle"]');
+  const chipsDiv = q('[data-s="chips"]');
+  const compassEl = q('[data-s="compass"]');
+  const compassArrow = q('[data-s="compass-arrow"]');
+  const compassDeg = q('[data-s="compass-deg"]');
 
   const code = () => loadSession()?.code ?? '';
   const myId = () => loadSession()?.playerId ?? null;
@@ -134,6 +143,7 @@ export function SeekView(): HTMLElement {
   const seekingClosed = () => seekEndsAtMs !== null && Date.now() >= seekEndsAtMs;
   const nameOf = (id: string) => room?.players.find((p) => p.id === id)?.name ?? 'a hider';
   let activity = '';
+  let railCollapsed = false;
 
   function escapeHtml(s: string): string {
     return s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]!));
@@ -144,6 +154,8 @@ export function SeekView(): HTMLElement {
     const spectate = !!room && !isSeeker() && !previewMode;
     el.classList.toggle('is-spectate', spectate);
     lockBox.style.display = spectate ? 'none' : '';
+    compassEl.style.display = spectate ? 'none' : '';
+    railToggle.textContent = railCollapsed ? 'Show targets' : 'Hide targets';
     panoDiv.style.display = spectate ? 'none' : '';
     viewLine.style.display = spectate ? 'none' : '';
     meLine.textContent = room && myName() ? `Playing as ${myName()}.` : '';
@@ -177,13 +189,24 @@ export function SeekView(): HTMLElement {
         h.connected ? '' : '<span class="badge offline">offline</span>',
       ].join('');
       const btn = document.createElement('button');
-      btn.className = 'secondary';
+      btn.className = 'secondary' + (h.id === selectedId ? ' sel' : '');
       btn.textContent = h.id === selectedId ? `Viewing: ${h.name}` : h.name;
       btn.disabled = !isSeeker();
       btn.addEventListener('click', () => void selectHider(h.id));
       li.appendChild(btn);
       li.insertAdjacentHTML('beforeend', ` ${tags}`);
       hidersUl.appendChild(li);
+    }
+    // Collapsed-rail target chips (full-bleed mode, concept 2C).
+    chipsDiv.innerHTML = '';
+    for (const h of hiders()) {
+      const g = guesses.get(h.id);
+      const chip = document.createElement('button');
+      chip.className = 'secondary chip' + (h.id === selectedId ? ' sel' : '');
+      chip.textContent = g ? `${h.name} — FOUND` : h.name;
+      chip.disabled = !isSeeker();
+      chip.addEventListener('click', () => void selectHider(h.id));
+      chipsDiv.appendChild(chip);
     }
     const sel = hiders().find((h) => h.id === selectedId);
     viewLine.textContent = sel
@@ -416,6 +439,8 @@ export function SeekView(): HTMLElement {
     const heading = pov && typeof pov.heading === 'number' ? pov.heading : NaN;
     const pitch = pov && typeof pov.pitch === 'number' ? pov.pitch : NaN;
     if (!Number.isFinite(heading) || !Number.isFinite(pitch) || typeof zoom !== 'number' || !Number.isFinite(zoom)) return;
+    compassArrow.style.transform = `rotate(${heading}deg)`;
+    compassDeg.textContent = `${Math.round(((heading % 360) + 360) % 360)}°`;
     socket.emit('seekerViewUpdate', {
       code: code(),
       targetHiderId: selectedId,
@@ -467,6 +492,11 @@ export function SeekView(): HTMLElement {
     const btn = (e.target as HTMLElement).closest('[data-act]') as HTMLElement | null;
     if (!btn) return;
     if (btn.getAttribute('data-act') === 'lock') void doLock();
+    if (btn.getAttribute('data-act') === 'toggle-rail') {
+      railCollapsed = !railCollapsed;
+      el.classList.toggle('rail-collapsed', railCollapsed);
+      render();
+    }
   });
 
   socket.on('room:state', (payload: { room: ClientRoom }) => {

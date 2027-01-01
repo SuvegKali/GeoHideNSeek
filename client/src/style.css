@@ -1252,3 +1252,264 @@ ul.players button:hover:not(:disabled) {
     animation: none !important;
   }
 }
+
+/* Ops theme — Night Ops (concept 2A/2C): dark panels, amber signal, mono labels. */
+
+:root {
+  --paper: #0b0e0a;
+  --paper-2: #141a10;
+  --panel: #10140e;
+  --ink: #d8e6c8;
+  --ink-soft: #b7c9a3;
+  --muted: #8aa476;
+  --line: #33402a;
+  --accent: #f2b63d;
+  --accent-soft: rgba(242, 182, 61, 0.16);
+  --green: #a3c585;
+  --red: #f08a7d;
+}
+
+::selection {
+  background: var(--accent);
+  color: #141005;
+}
+
+body {
+  background-color: var(--paper);
+  background-image:
+    linear-gradient(rgba(216, 230, 200, 0.04) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(216, 230, 200, 0.04) 1px, transparent 1px);
+  background-size: 28px 28px;
+}
+
+.card,
+.module,
+.entry-console {
+  background: var(--panel);
+  border-color: var(--line) !important;
+  box-shadow: none;
+}
+
+.module-head,
+.console-head {
+  background: #0b0e0a;
+  border-bottom-color: var(--line);
+  color: var(--muted);
+}
+
+.masthead {
+  color: var(--ink);
+}
+
+.ticker {
+  background: #050705;
+  border-block-color: var(--line);
+  color: var(--accent);
+}
+
+.live-dot {
+  border-color: var(--line);
+  background: var(--panel);
+  color: var(--muted);
+}
+
+button {
+  background: var(--accent);
+  color: #141005;
+  border-color: var(--accent);
+  box-shadow: none;
+}
+
+button:hover:not(:disabled) {
+  background: #ffc95e;
+  box-shadow: none;
+  transform: none;
+}
+
+button:active:not(:disabled) {
+  transform: none;
+  box-shadow: none;
+}
+
+button.secondary {
+  background: #10140e;
+  color: var(--ink);
+  border-color: #5b6d49;
+}
+
+button.secondary:hover:not(:disabled) {
+  background: #10140e;
+  color: var(--accent);
+  border-color: var(--accent);
+}
+
+button:disabled {
+  box-shadow: none;
+}
+
+button.secondary.sel,
+.target-chips .chip.sel {
+  background: rgba(242, 182, 61, 0.14);
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+input,
+select {
+  background: #0d110b;
+  color: var(--ink);
+  border-color: #5b6d49;
+}
+
+input::placeholder {
+  color: #5f7354;
+}
+
+input:focus,
+select:focus {
+  border-color: var(--accent);
+}
+
+.room-code {
+  background: #050705;
+  color: var(--accent);
+  border: 1px solid var(--accent);
+  box-shadow: none;
+}
+
+.badge {
+  background: #10140e;
+  border-color: #5b6d49;
+  color: var(--ink-soft);
+}
+
+.badge.seeker {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #141005;
+}
+
+.badge.bot {
+  background: #22301a;
+  border-color: #55684a;
+  color: var(--ink);
+}
+
+.badge.offline {
+  border-color: var(--red);
+  color: var(--red);
+}
+
+.phase-head {
+  border-bottom-color: var(--line);
+}
+
+.phase-tools {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 8px;
+}
+
+.phase-clock {
+  border: 1px solid var(--accent);
+  color: var(--accent);
+  padding: 6px 14px;
+  background: rgba(242, 182, 61, 0.08);
+}
+
+.status-line {
+  color: var(--ink);
+}
+
+.feed {
+  background: #050705;
+  border-left-color: var(--accent);
+  color: var(--ink);
+}
+
+.map-frame,
+.pano-frame {
+  border-color: var(--line);
+  background-color: #151a17;
+  background-image:
+    linear-gradient(rgba(216, 230, 200, 0.05) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(216, 230, 200, 0.05) 1px, transparent 1px);
+}
+
+.map-frame::after,
+.pano-frame::after {
+  color: rgba(216, 230, 200, 0.35);
+}
+
+.hero-title .outline {
+  -webkit-text-stroke-color: var(--ink);
+}
+
+.result-stamp {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.site-foot {
+  border-top-color: var(--line);
+}
+
+/* Collapsible target rail: expanded = 2A sidebar, collapsed = 2C full-bleed. */
+
+.target-chips {
+  display: none;
+}
+
+.seek-card.rail-collapsed .hunter-rail {
+  display: none;
+}
+
+.seek-card.rail-collapsed .target-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 14px;
+}
+
+.seek-card.rail-collapsed .seek-grid {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.seek-card.rail-collapsed .recon-module .pano-frame {
+  height: clamp(340px, 55vh, 560px);
+}
+
+.seek-card.rail-collapsed .guess-grid .map-frame,
+.seek-card.rail-collapsed .guess-grid .pano-frame {
+  height: 260px;
+}
+
+.ops-compass {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  z-index: 2;
+  width: 54px;
+  height: 54px;
+  border-radius: 50%;
+  border: 2px solid rgba(242, 182, 61, 0.9);
+  background: rgba(8, 10, 7, 0.72);
+  color: var(--accent);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--font-mono);
+  pointer-events: none;
+}
+
+.ops-compass span {
+  font-size: 16px;
+  line-height: 1;
+}
+
+.ops-compass small {
+  font-size: 9px;
+  margin-top: 2px;
+}
