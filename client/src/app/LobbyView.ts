@@ -35,24 +35,18 @@ export function LobbyView(): HTMLElement {
   el.innerHTML = `
     <div class="card entry-card" data-part="entry">
       <div class="hero-copy">
-        <p class="eyebrow">Field briefing / 01</p>
-        <h2 class="hero-title">Disappear.<br /><span class="outline">Then</span><br /><em>watch them hunt.</em></h2>
-        <p class="hero-lede">A social geography standoff. Drop somewhere real on Street View, lock your panorama, and let the seeker try to close the distance.</p>
-        <ol class="brief-list">
-          <li><span>01</span><div><b>Drop</b>Pin a place with Street View. Roam before you commit.</div></li>
-          <li><span>02</span><div><b>Roam</b>The seeker follows linked panoramas, hunting for clues.</div></li>
-          <li><span>03</span><div><b>Score</b>Distance decides. Precision pays. Survival pays more.</div></li>
-        </ol>
-        <div class="hero-stamp">
-          <span>No accounts</span>
-          <span>No random drops</span>
-          <span>6-char rooms</span>
-        </div>
+        <h2 class="hero-title">Hide anywhere.<br />Can they find you?</h2>
+        <p class="hero-lede">GeoHideNSeek is a multiplayer hide-and-seek game played on real streets in Google Street View. One player hides somewhere on the map. The seekers look at the street around that spot and try to work out where it is.</p>
+        <ul class="hero-points">
+          <li>Choose a spot and lock it in</li>
+          <li>Seekers explore the streets around your hide</li>
+          <li>Close guesses score points — so does staying hidden</li>
+        </ul>
+        <p class="hero-note">No account needed. Just share the room code with your friends.</p>
       </div>
       <div class="entry-console">
-        <div class="console-head"><span>Access terminal</span><span class="mono">/ 0x01</span></div>
         <div class="row">
-          <div class="field"><label>Display name</label><input data-f="name" maxlength="20" placeholder="e.g. Atlas" /></div>
+          <div class="field"><label>Your name</label><input data-f="name" maxlength="20" placeholder="e.g. Sam" /></div>
           <div class="field"><label>Room code</label><input data-f="code" maxlength="6" placeholder="ABC123" style="text-transform:uppercase" /></div>
         </div>
         <div class="row" style="margin-top:12px">
@@ -66,7 +60,7 @@ export function LobbyView(): HTMLElement {
           <button data-act="create">Create room</button>
         </div>
         <div class="rule"></div>
-        <h3>Play vs bot</h3>
+        <h3>Play against a bot</h3>
         <div class="row">
           <div class="field"><label>Bot difficulty</label><select data-f="quick-bot-diff">
             <option value="EASY">Easy</option>
@@ -78,7 +72,7 @@ export function LobbyView(): HTMLElement {
           <button data-act="quick-bot-hide" class="secondary">I hide · bot seeks</button>
           <button data-act="quick-bot-seek" class="secondary">I seek · bot hides</button>
         </div>
-        <p class="hint">Quick 1v1 with the settings above — starts immediately.</p>
+        <p class="hint">A one-on-one game against a bot, using the settings above. Starts straight away.</p>
         <p class="error" data-f="entry-error"></p>
       </div>
     </div>

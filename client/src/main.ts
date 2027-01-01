@@ -17,32 +17,18 @@ app.innerHTML = `
         <circle cx="28" cy="28" r="2.6" fill="#f2b63d"/>
       </svg>
       <span class="brand-copy">
-        <span class="brand-cap">Field operations / No. 001</span>
         <span class="brand-word">Geo<span>Hide</span>NSeek</span>
       </span>
     </a>
     <div class="masthead-meta" aria-label="Game facts">
-      <span>Street View only</span>
-      <span>6-char rooms</span>
-      <span class="live-dot">Live link</span>
+      <span>No sign-up needed</span>
+      <span>2–10 players</span>
     </div>
   </header>
-  <div class="ticker" aria-hidden="true">
-    <div class="ticker-track">
-      <div class="ticker-group">
-        <span>Hide anywhere</span><i></i><span>Seek everywhere</span><i></i>
-        <span>No random drops</span><i></i><span>Distance decides</span><i></i>
-      </div>
-      <div class="ticker-group">
-        <span>Hide anywhere</span><i></i><span>Seek everywhere</span><i></i>
-        <span>No random drops</span><i></i><span>Distance decides</span><i></i>
-      </div>
-    </div>
-  </div>
   <main id="view"></main>
   <footer class="site-foot">
-    <span>GeoHideNSeek / 2026</span>
-    <span>Drop a pin. Vanish. Watch them close in.</span>
+    <span>GeoHideNSeek</span>
+    <span>Hide on a real street. See if they can find you.</span>
   </footer>`;
 const view = document.getElementById('view')!;
 view.appendChild(LobbyView());
