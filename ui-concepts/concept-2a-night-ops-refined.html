@@ -1,0 +1,48 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><title>2A — Night Ops, Refined</title>
+<style>
+ *{box-sizing:border-box;margin:0;font-family:ui-monospace,"SF Mono",Menlo,monospace}
+ body{background:#0c0f0b;color:#d9e7c9;height:100vh;display:flex;flex-direction:column;overflow:hidden}
+ header{height:54px;display:flex;align-items:center;gap:18px;padding:0 18px;border-bottom:1px solid #2e3a26;background:#0e120c}
+ .logo{font-weight:800;letter-spacing:.16em;color:#f0b73f;font-size:15px}
+ .status{font-size:12px;color:#93aa7e;letter-spacing:.1em}
+ .timer{margin:0 auto;border:1px solid #f0b73f;color:#f0b73f;padding:6px 18px;font-weight:800;background:rgba(240,183,63,.08)}
+ .room{font-size:12px;color:#93aa7e}
+ main{flex:1;display:flex;gap:12px;padding:12px 12px 0}
+ aside{width:212px;border:1px solid #2e3a26;background:#0e120c;padding:14px}
+ aside h3{font-size:11px;letter-spacing:.24em;color:#93aa7e;margin-bottom:12px}
+ .hider{border:1px solid #26331f;padding:10px;margin-bottom:8px;font-size:13px;display:flex;justify-content:space-between}
+ .hider.sel{border-color:#f0b73f;color:#f0b73f;background:#171d0f}
+ .stage{flex:1;position:relative;border:1px solid #2e3a26;overflow:hidden;background:#1a2226}
+ .sky{position:absolute;inset:0;background:linear-gradient(#31434d 0 38%,#72808a 38% 44%,#2a332c 44%)}
+ .buildings{position:absolute;left:0;right:0;top:30%;height:27%;background:
+   repeating-linear-gradient(90deg,#46545c 0 90px,#37434a 90px 170px,#525f66 170px 260px)}
+ .windows{position:absolute;left:0;right:0;top:33%;height:20%;opacity:.75;background:
+   repeating-linear-gradient(90deg,transparent 0 22px,#f5cf7d 22px 30px,transparent 30px 58px);
+   background-size:100% 14px,100% 100%}
+ .road{position:absolute;left:35%;right:35%;bottom:0;height:47%;background:linear-gradient(#39413d,#161a17);clip-path:polygon(38% 0,62% 0,100% 100%,0 100%)}
+ .vig{position:absolute;inset:0;box-shadow:inset 0 0 120px rgba(0,0,0,.65);pointer-events:none}
+ .tag{position:absolute;top:12px;left:12px;background:rgba(10,13,9,.88);border:1px solid #f0b73f;color:#f0b73f;padding:6px 11px;font-size:12px;letter-spacing:.12em}
+ .rec{position:absolute;top:12px;right:12px;color:#f0b73f;font-size:12px;background:rgba(10,13,9,.8);padding:6px 10px;border:1px solid #2e3a26}
+ .radar{position:absolute;right:16px;bottom:16px;width:132px;height:132px;border-radius:50%;border:2px solid rgba(240,183,63,.9);
+   background:radial-gradient(circle,transparent 0 34%,rgba(240,183,63,.3) 34% 35%,transparent 35% 66%,rgba(240,183,63,.3) 66% 67%,transparent 67%),
+   linear-gradient(rgba(240,183,63,.25),rgba(240,183,63,.25)) 50%/2px 100% no-repeat,rgba(10,13,9,.72)}
+ .radar i{position:absolute;left:66%;top:30%;width:9px;height:9px;border-radius:50%;background:#f0b73f;box-shadow:0 0 9px #f0b73f}
+ .bar{position:absolute;left:14px;bottom:14px;display:flex;gap:10px}
+ .btn{background:#f0b73f;color:#191104;border:0;padding:12px 22px;font-weight:900;letter-spacing:.12em;cursor:pointer;font-family:inherit}
+ .ghost{background:rgba(10,13,9,.88);color:#d9e7c9;border:1px solid #5b6d49;padding:12px 16px;font-family:inherit}
+ .log{height:64px;margin:12px;border:1px solid #2e3a26;background:#0e120c;padding:9px 14px;font-size:12px;color:#a9bf97;display:flex;gap:26px;align-items:center}
+ .log b{color:#f0b73f;font-weight:400}
+</style></head><body>
+<header><div class="logo">GEOHIDENSEEK // OPS</div><div class="status">STATUS: SEEKING</div>
+<div class="timer">02:41</div><div class="room">ROOM KY7QX2 · NET SECURE</div></header>
+<main><aside><h3>TARGETS — 4</h3>
+<div class="hider sel"><span>● MAYA</span><span>FOUND</span></div>
+<div class="hider"><span>● JONAS</span><span>—</span></div>
+<div class="hider"><span>● PRIYA</span><span>—</span></div>
+<div class="hider"><span>● TOM</span><span>—</span></div>
+<p style="font-size:12px;color:#93aa7e;margin-top:16px;line-height:1.8">SURVEILLANCE FEED 04<br>ROAM ADJACENT PANOS.<br>CONFIRM COORDS BEFORE LOCK.</p></aside>
+<section class="stage"><div class="sky"></div><div class="buildings"></div><div class="windows"></div><div class="road"></div><div class="vig"></div>
+<div class="tag">FEED: MAYA — UNMARKED STREET</div><div class="rec">● REC 02:41</div><div class="radar"><i></i></div>
+<div class="bar"><button class="ghost">SET THEORY PIN</button><button class="btn">LOCK GUESS ▸</button></div></section></main>
+<div class="log"><span><b>02:38</b> Tram sign spotted, northbound</span><span><b>02:31</b> Bakery on left, blue awning</span><span><b>02:24</b> Entered Maya’s feed</span></div>
+</body></html>

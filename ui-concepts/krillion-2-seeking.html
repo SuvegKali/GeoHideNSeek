@@ -1,0 +1,54 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Krillion-style — Seeking</title>
+<style>
+ *{box-sizing:border-box;margin:0;font-family:ui-monospace,"SF Mono",Menlo,Consolas,monospace}
+ body{height:100vh;overflow:hidden;background:#0b0e0a;color:#e6eed6}
+ .stage{position:absolute;inset:0;background:#1c2418}
+ .sky{position:absolute;inset:0;background:linear-gradient(#33402f 0 38%,#8b9780 38% 45%,#27331f 45%)}
+ .bld{position:absolute;left:0;right:0;top:30%;height:27%;background:repeating-linear-gradient(90deg,#46523e 0 100px,#35402e 100px 180px,#55634a 180px 280px)}
+ .win{position:absolute;left:0;right:0;top:33%;height:20%;opacity:.75;background:repeating-linear-gradient(90deg,transparent 0 26px,#ffd76a 26px 34px,transparent 34px 64px);background-size:100% 15px}
+ .road{position:absolute;left:36%;right:36%;bottom:0;height:48%;background:linear-gradient(#39423a,#12160f);clip-path:polygon(38% 0,62% 0,100% 100%,0 100%)}
+ .vig{position:absolute;inset:0;box-shadow:inset 0 0 130px rgba(0,0,0,.62)}
+ .hud{position:absolute;top:16px;left:20px;right:20px;display:flex;justify-content:space-between;align-items:flex-start;z-index:3}
+ .box{background:rgba(3,10,20,.88);border:2px solid #3d5230;padding:9px 14px;font-size:12px;letter-spacing:.14em}
+ .box b{color:#eac26a;font-size:16px}
+ .center{text-align:center}
+ .zone{position:absolute;left:20px;top:38%;z-index:3;font-size:11px;letter-spacing:.2em;color:#d8e6c8;text-shadow:0 2px 8px #000;line-height:1.9}
+ .zone span{display:block;color:#a9bf97;font-size:10px;letter-spacing:.08em}
+ .targets{position:absolute;right:20px;top:96px;z-index:3;display:flex;flex-direction:column;gap:8px;align-items:flex-end}
+ .chip{background:rgba(3,10,20,.88);border:2px solid #3d5230;padding:8px 13px;font-size:12px;letter-spacing:.1em}
+ .chip.sel{border-color:#f2b63d;color:#eac26a;box-shadow:0 0 12px rgba(242,182,61,.4)}
+ .chip.done{color:#a3c585;border-color:#065f46}
+ .card{position:absolute;left:50%;bottom:26px;transform:translateX(-50%);width:min(620px,92vw);background:rgba(4,14,28,.92);border:2px solid #3d5230;padding:18px;z-index:4;text-align:center;box-shadow:0 16px 40px rgba(0,0,0,.5)}
+ .qtag{display:inline-block;background:#f2b63d;color:#141005;padding:4px 10px;font-size:11px;letter-spacing:.22em;margin-bottom:10px}
+ .card h2{font-size:22px;margin-bottom:6px}
+ .card p{font-size:12px;color:#b7c9a3;margin-bottom:14px}
+ .guessbox{border:2px solid #3d5230;background:#0d110b;padding:12px;font-size:14px;color:#eac26a;margin-bottom:12px}
+ .btns{display:flex;gap:10px}
+ button{flex:1;padding:13px;font-family:inherit;font-weight:900;letter-spacing:.14em;font-size:14px;cursor:pointer}
+ .primary{background:#f2b63d;color:#141005;border:2px solid #eac26a;box-shadow:0 0 16px rgba(242,182,61,.45)}
+ .ghost{background:transparent;color:#d8e6c8;border:2px solid #3d5230;flex:.55}
+ .ring{position:absolute;left:22px;bottom:22px;width:78px;height:78px;border-radius:50%;z-index:4;display:grid;place-items:center;
+   background:conic-gradient(#f2b63d 0 68%,rgba(242,182,61,.18) 68% 100%);color:#fff;font-weight:900;font-size:20px}
+ .ring:before{content:"";position:absolute;inset:7px;border-radius:50%;background:#0b0e0a}
+ .ring span{position:relative}
+ .map{position:absolute;right:22px;bottom:22px;width:150px;height:110px;z-index:4;border:2px solid #3d5230;background:
+   linear-gradient(24deg,transparent 47%,#eac26a 47% 49%,transparent 49%),
+   linear-gradient(105deg,transparent 60%,#eac26a 60% 62%,transparent 62%),#0d120a}
+ .map i{position:absolute;left:56%;top:36%;width:11px;height:11px;border-radius:50%;background:#f2b63d;box-shadow:0 0 12px #f2b63d}
+ .map label{position:absolute;top:6px;left:8px;font-size:10px;letter-spacing:.18em;color:#eac26a}
+</style></head><body>
+<div class="stage"><div class="sky"></div><div class="bld"></div><div class="win"></div><div class="road"></div><div class="vig"></div></div>
+<div class="hud">
+<div class="box">SCORE<br><b>1,240 PTS</b></div>
+<div class="box center">TARGET 2 OF 4<br><b>JONAS</b></div>
+<div class="box">ROOM<br><b>KY7QX2</b></div>
+</div>
+<div class="zone">THE OLD TOWN<span>signs in another language</span><span>trams run on the left</span></div>
+<div class="targets"><span class="chip done">● MAYA — FOUND</span><span class="chip sel">● JONAS — VIEWING</span><span class="chip">● PRIYA</span><span class="chip">● TOM</span></div>
+<div class="ring"><span>24</span></div>
+<div class="card"><div class="qtag">YOUR GUESS</div><h2>Where is Jonas hiding?</h2>
+<p>Roam his street for clues, then drop your pin on the map.</p>
+<div class="guessbox">THEORY PIN · 48.8512° N · 2.3390° E</div>
+<div class="btns"><button class="ghost">SKIP</button><button class="primary">LOCK GUESS ▸</button></div></div>
+<div class="map"><label>THEORY MAP</label><i></i></div>
+</body></html>

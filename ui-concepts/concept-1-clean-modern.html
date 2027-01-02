@@ -1,0 +1,45 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Concept 1 — Clean Modern</title>
+<style>
+  *{box-sizing:border-box;margin:0;font-family:"Avenir Next","Segoe UI",system-ui,sans-serif}
+  body{background:#eef1f5;color:#17202b;height:100vh;display:flex;flex-direction:column;overflow:hidden}
+  header{height:56px;background:#fff;display:flex;align-items:center;gap:18px;padding:0 20px;border-bottom:1px solid #dfe5ec}
+  .logo{font-weight:800;font-size:19px}.logo span{color:#2563eb}
+  .timer{margin:0 auto;background:#17202b;color:#fff;font-weight:700;padding:7px 16px;border-radius:999px;font-variant-numeric:tabular-nums}
+  .room{color:#62707f;font-size:14px}.room b{color:#17202b}
+  main{flex:1;display:flex;gap:14px;padding:14px}
+  aside{width:230px;background:#fff;border-radius:16px;padding:16px;border:1px solid #dfe5ec}
+  aside h3{font-size:12px;letter-spacing:.12em;color:#7a8794;margin-bottom:12px}
+  .hider{display:flex;justify-content:space-between;align-items:center;padding:10px 11px;border-radius:10px;margin-bottom:8px;background:#f3f6fa;font-size:14px}
+  .hider.sel{background:#e3ecfd;outline:2px solid #2563eb;font-weight:700}
+  .dot{width:9px;height:9px;border-radius:50%;background:#22c55e;display:inline-block;margin-right:8px}
+  .stage{flex:1;position:relative;border-radius:16px;overflow:hidden;border:1px solid #d3dbe4}
+  .sky{position:absolute;inset:0;background:linear-gradient(#8fc3ee 0 42%,#cfe4f7 42% 46%,#7d8aa0 46%)}
+  .buildings{position:absolute;left:0;right:0;top:34%;height:24%;background:
+    repeating-linear-gradient(90deg,#9db4cc 0 70px,#87a2bd 70px 120px,#aebfd6 120px 190px,#7e97b2 190px 250px)}
+  .road{position:absolute;left:34%;right:34%;bottom:0;height:46%;background:linear-gradient(#5b6675,#39424f);clip-path:polygon(38% 0,62% 0,100% 100%,0 100%)}
+  .road:after{content:"";position:absolute;left:49.4%;top:6%;bottom:2%;width:5px;background:repeating-linear-gradient(#fff 0 26px,transparent 26px 52px)}
+  .hint{position:absolute;top:14px;left:50%;transform:translateX(-50%);background:rgba(255,255,255,.92);padding:8px 14px;border-radius:999px;font-size:13px;font-weight:600}
+  .compass{position:absolute;top:14px;right:14px;width:44px;height:44px;border-radius:50%;background:rgba(255,255,255,.92);display:grid;place-items:center;font-weight:800}
+  .map{position:absolute;right:14px;bottom:14px;width:215px;height:150px;border-radius:14px;background:
+    linear-gradient(112deg,transparent 46%,#f5c542 46% 52%,transparent 52%),
+    linear-gradient(18deg,transparent 58%,#cbd5e1 58% 64%,transparent 64%),#e8eef3;border:2px solid #fff;box-shadow:0 6px 18px rgba(0,0,0,.25)}
+  .pin{position:absolute;left:56%;top:38%;font-size:24px;filter:drop-shadow(0 2px 2px rgba(0,0,0,.4))}
+  .bar{position:absolute;left:14px;bottom:14px;display:flex;gap:10px;align-items:center}
+  .btn{background:#2563eb;color:#fff;border:0;padding:13px 24px;border-radius:12px;font-weight:800;font-size:15px;cursor:pointer}
+  .ghost{background:rgba(255,255,255,.94);border:1px solid #cfd8e2;padding:12px 16px;border-radius:12px;font-weight:600;font-size:14px}
+  .label{position:absolute;left:16px;top:12px;background:#17202b;color:#fff;padding:6px 12px;border-radius:999px;font-size:12px;font-weight:700;letter-spacing:.08em}
+</style></head><body>
+<header><div class="logo">Geo<span>Hide</span>NSeek</div><div style="color:#7a8794;font-size:14px">You are seeking</div>
+<div class="timer">02:41</div><div class="room">Room <b>KY7QX2</b> · 4 playing</div></header>
+<main>
+<aside><h3>HIDERS TO FIND</h3>
+<div class="hider sel"><span><span class="dot"></span>Maya</span><span style="color:#2563eb">Found · 1000</span></div>
+<div class="hider"><span><span class="dot"></span>Jonas</span></div>
+<div class="hider"><span><span class="dot"></span>Priya</span></div>
+<div class="hider"><span><span class="dot"></span>Tom</span></div>
+<p style="font-size:13px;color:#7a8794;margin-top:14px;line-height:1.5">Roam the street, drop your theory pin, then lock your guess.</p></aside>
+<section class="stage"><div class="sky"></div><div class="buildings"></div><div class="road"></div>
+<div class="label">VIEWING MAYA’S HIDE</div><div class="hint">Clues: a blue tram sign, bakery on the left…</div><div class="compass">N↑</div>
+<div class="map"><div class="pin">📍</div></div>
+<div class="bar"><button class="ghost">Drop theory pin</button><button class="btn">LOCK GUESS</button></div>
+</section></main></body></html>

@@ -1,0 +1,48 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><title>2D — Blueprint Ops</title>
+<style>
+ *{box-sizing:border-box;margin:0;font-family:ui-monospace,"SF Mono",Menlo,monospace}
+ body{background:#0a1828;color:#d7ecff;height:100vh;display:flex;flex-direction:column;overflow:hidden;
+   background-image:linear-gradient(rgba(56,189,248,.09) 1px,transparent 1px),linear-gradient(90deg,rgba(56,189,248,.09) 1px,transparent 1px);background-size:34px 34px}
+ header{height:54px;display:flex;align-items:center;gap:18px;padding:0 18px;border-bottom:1px solid #1e4a66;background:rgba(8,24,40,.92)}
+ .logo{font-weight:800;letter-spacing:.16em;color:#7dd3fc;font-size:15px}
+ .timer{margin:0 auto;border:1px solid #38bdf8;color:#bae6fd;padding:6px 18px;font-weight:800}
+ .room{font-size:12px;color:#8fb8d8}
+ main{flex:1;display:flex;gap:12px;padding:12px}
+ .mappanel{flex:1.5;position:relative;border:1px solid #1e4a66;background:
+   linear-gradient(24deg,transparent 47%,#2b7fb8 47% 48.5%,transparent 48.5%),
+   linear-gradient(105deg,transparent 60%,#2b7fb8 60% 61.5%,transparent 61.5%),
+   linear-gradient(78deg,transparent 28%,#1d5a85 28% 29.5%,transparent 29.5%),
+   linear-gradient(150deg,transparent 74%,#1d5a85 74% 75.5%,transparent 75.5%),rgba(10,30,50,.55)}
+ .mappanel h3{position:absolute;top:10px;left:12px;font-size:11px;letter-spacing:.22em;color:#7dd3fc}
+ .ring{position:absolute;left:44%;top:24%;width:190px;height:190px;border-radius:50%;border:1.5px dashed rgba(125,211,252,.8)}
+ .ring2{position:absolute;left:50%;top:38%;width:90px;height:90px;border-radius:50%;border:1.5px solid rgba(125,211,252,.5)}
+ .pin{position:absolute;left:55%;top:42%;width:13px;height:13px;border-radius:50%;background:#fff;box-shadow:0 0 0 5px rgba(125,211,252,.35),0 0 16px #38bdf8}
+ .scale{position:absolute;bottom:12px;left:12px;font-size:11px;color:#8fb8d8}.scale i{display:block;width:120px;height:6px;border:1px solid #38bdf8;margin-top:5px;background:linear-gradient(90deg,#38bdf8 50%,transparent 50%)}
+ .side{width:360px;display:flex;flex-direction:column;gap:12px}
+ .panel{border:1px solid #1e4a66;background:rgba(8,24,40,.92);padding:12px}
+ .panel h3{font-size:11px;letter-spacing:.22em;color:#7dd3fc;margin-bottom:10px}
+ .pano{height:170px;position:relative;border:1px solid #1e4a66;overflow:hidden;background:#223140}
+ .psky{position:absolute;inset:0;background:linear-gradient(#5b7d94 0 42%,#9db3ba 42% 47%,#46544c 47%)}
+ .pbld{position:absolute;left:0;right:0;top:34%;height:26%;background:repeating-linear-gradient(90deg,#71838c 0 46px,#57666e 46px 84px,#84969c 84px 128px)}
+ .proad{position:absolute;left:38%;right:38%;bottom:0;height:44%;background:linear-gradient(#4b5550,#232a28);clip-path:polygon(38% 0,62% 0,100% 100%,0 100%)}
+ .ptag{position:absolute;top:8px;left:8px;background:rgba(8,24,40,.9);border:1px solid #38bdf8;color:#bae6fd;padding:5px 9px;font-size:11px;letter-spacing:.1em}
+ .hider{display:flex;justify-content:space-between;border:1px solid #1e4a66;padding:9px 11px;margin-bottom:8px;font-size:13px}
+ .hider.sel{border-color:#38bdf8;color:#bae6fd}
+ .btn{flex:1;background:#38bdf8;color:#04121f;border:0;padding:13px;font-weight:900;letter-spacing:.12em;font-family:inherit;cursor:pointer}
+ .ghost{background:rgba(8,24,40,.92);color:#d7ecff;border:1px solid #1e4a66;padding:13px 16px;font-family:inherit}
+ .btns{display:flex;gap:10px}
+</style></head><body>
+<header><div class="logo">GEOHIDENSEEK // OPS</div><div style="font-size:12px;color:#8fb8d8">THEORY MAP ACTIVE</div>
+<div class="timer">02:41</div><div class="room">ROOM KY7QX2</div></header>
+<main>
+<section class="mappanel"><h3>THEORY MAP — CITY SCALE</h3><div class="ring"></div><div class="ring2"></div><div class="pin"></div>
+<div class="scale">5 KM<i></i></div></section>
+<div class="side">
+<div class="panel"><h3>SURVEILLANCE FEED — MAYA</h3><div class="pano"><div class="psky"></div><div class="pbld"></div><div class="proad"></div><div class="ptag">FEED: MAYA — UNMARKED STREET</div></div></div>
+<div class="panel"><h3>TARGETS — 4</h3>
+<div class="hider sel"><span>● MAYA</span><span>FOUND</span></div>
+<div class="hider"><span>● JONAS</span><span>—</span></div>
+<div class="hider"><span>● PRIYA</span><span>—</span></div>
+<div class="hider"><span>● TOM</span><span>—</span></div></div>
+<div class="btns"><button class="ghost">SET THEORY PIN</button><button class="btn">LOCK GUESS ▸</button></div>
+</div></main></body></html>

@@ -1,0 +1,44 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Concept 4 — Editorial Field-Ops</title>
+<style>
+  *{box-sizing:border-box;margin:0}
+  body{background:#ece7db;color:#191813;height:100vh;display:flex;flex-direction:column;overflow:hidden;font-family:Georgia,"Times New Roman",serif}
+  header{display:flex;align-items:baseline;gap:22px;padding:14px 24px;border-bottom:3px double #191813}
+  .brand{font-size:25px;font-weight:900;letter-spacing:-.01em}.brand em{color:#c33d17;font-style:normal}
+  .issue{font-family:ui-monospace,Menlo,monospace;font-size:11px;letter-spacing:.22em;text-transform:uppercase;color:#5c5648}
+  .timer{margin-left:auto;font-family:ui-monospace,Menlo,monospace;font-size:13px;border:1.5px solid #191813;padding:6px 14px;background:#f4efe2}
+  .room{font-family:ui-monospace,Menlo,monospace;font-size:12px;letter-spacing:.14em}
+  main{flex:1;display:flex;gap:18px;padding:18px 24px}
+  aside{width:242px;border-top:4px solid #191813;padding-top:12px}
+  aside .kicker{font-family:ui-monospace,Menlo,monospace;font-size:11px;letter-spacing:.24em;margin-bottom:12px}
+  .hider{display:flex;justify-content:space-between;align-items:baseline;padding:10px 2px;border-bottom:1px dotted #8a8271;font-size:17px}
+  .hider.sel{color:#c33d17;font-weight:700}
+  .no{font-family:ui-monospace,Menlo,monospace;font-size:11px;color:#8a8271;margin-right:8px}
+  .note{font-style:italic;font-size:14px;color:#5c5648;margin-top:16px;line-height:1.6}
+  .stage{flex:1;position:relative;border:1.5px solid #191813;outline:4px solid #ece7db;outline-offset:-9px;overflow:hidden;background:#999}
+  .sky{position:absolute;inset:0;background:linear-gradient(#b9c4c6 0 42%,#d8d2bd 42% 47%,#6f6a5c 47%)}
+  .buildings{position:absolute;left:0;right:0;top:33%;height:25%;background:repeating-linear-gradient(90deg,#8f8a7c 0 90px,#7c7668 90px 160px,#9d9789 160px 240px)}
+  .road{position:absolute;left:35%;right:35%;bottom:0;height:45%;background:linear-gradient(#55534c,#33322e);clip-path:polygon(38% 0,62% 0,100% 100%,0 100%)}
+  .caption{position:absolute;left:0;right:0;bottom:0;background:#f4efe2;border-top:1.5px solid #191813;padding:9px 14px;display:flex;gap:16px;align-items:center;font-size:14px}
+  .caption .fig{font-family:ui-monospace,Menlo,monospace;font-size:11px;letter-spacing:.18em}
+  .figlabel{position:absolute;top:12px;left:12px;background:#ece7db;border:1.5px solid #191813;padding:5px 11px;font-family:ui-monospace,Menlo,monospace;font-size:11px;letter-spacing:.18em}
+  .map{position:absolute;right:14px;bottom:64px;width:200px;height:142px;border:1.5px solid #191813;background:
+    linear-gradient(112deg,transparent 46%,#191813 46% 48%,transparent 48%),
+    linear-gradient(18deg,transparent 58%,#191813 58% 60%,transparent 60%),#e3ddca}
+  .map:before{content:"PLATE II — ATLAS";position:absolute;top:5px;left:8px;font-family:ui-monospace,Menlo,monospace;font-size:10px;letter-spacing:.16em}
+  .x{position:absolute;left:54%;top:36%;color:#c33d17;font-size:24px;font-weight:900}
+  .btn{margin-left:auto;background:#c33d17;color:#f7f2e4;border:0;padding:11px 22px;font-family:Georgia,serif;font-size:16px;font-weight:700;letter-spacing:.06em;cursor:pointer}
+  .stamp{position:absolute;right:230px;bottom:70px;transform:rotate(-8deg);border:2.5px solid #c33d17;color:#c33d17;padding:4px 10px;font-family:ui-monospace,Menlo,monospace;font-size:11px;letter-spacing:.2em;background:rgba(236,231,219,.85)}
+</style></head><body>
+<header><div class="brand">Geo<em>Hide</em>NSeek</div><div class="issue">Field operations · No. 001 · Street View only</div>
+<div class="timer">02:41 REMAINING</div><div class="room">ROOM KY7QX2</div></header>
+<main>
+<aside><div class="kicker">PERSONS TO LOCATE</div>
+<div class="hider sel"><span><span class="no">I.</span>Maya</span><span style="font-size:12px;font-family:monospace">FOUND · 1000</span></div>
+<div class="hider"><span><span class="no">II.</span>Jonas</span><span style="color:#8a8271">—</span></div>
+<div class="hider"><span><span class="no">III.</span>Priya</span><span style="color:#8a8271">—</span></div>
+<div class="hider"><span><span class="no">IV.</span>Tom</span><span style="color:#8a8271">—</span></div>
+<p class="note">“Roam the linked panoramas, note the signs, &amp; mark your theory upon the plate.”</p></aside>
+<section class="stage"><div class="sky"></div><div class="buildings"></div><div class="road"></div>
+<div class="figlabel">FIG. 1 — MAYA’S PANORAMA</div><div class="map"><div class="x">✕</div></div><div class="stamp">UNVERIFIED</div>
+<div class="caption"><span class="fig">FIG. 1</span><span>Somewhere in Europe — a tram sign, a bakery, tall houses.</span><button class="btn">Lock Guess</button></div>
+</section></main></body></html>

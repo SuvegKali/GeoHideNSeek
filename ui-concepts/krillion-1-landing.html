@@ -1,0 +1,57 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Krillion-style — Landing</title>
+<style>
+ *{box-sizing:border-box;margin:0;font-family:ui-monospace,"SF Mono",Menlo,Consolas,monospace}
+ body{height:100vh;overflow:hidden;color:#e6eed6;background:
+  radial-gradient(circle at 18% 22%,rgba(255,255,255,.7) 0 1.5px,transparent 2px),
+  radial-gradient(circle at 72% 14%,rgba(255,255,255,.55) 0 1.5px,transparent 2px),
+  radial-gradient(circle at 86% 30%,rgba(255,255,255,.45) 0 1px,transparent 2px),
+  radial-gradient(circle at 40% 10%,rgba(255,255,255,.5) 0 1px,transparent 2px),
+  linear-gradient(#1a2612 0%,#10160b 45%,#070905 100%)}
+ .moon{position:absolute;top:56px;right:110px;width:52px;height:52px;border-radius:50%;background:#e9e4c8;box-shadow:0 0 34px rgba(242,182,61,.8)}
+ .skyline{position:absolute;left:0;right:0;bottom:0;height:170px;background:
+  linear-gradient(transparent 58%,#02040a 58%),repeating-linear-gradient(90deg,#0a0f08 0 74px,#080b06 74px 128px,#0e1409 128px 196px,#030810 196px 262px)}
+ .skyline:before{content:"";position:absolute;inset:0;background:repeating-linear-gradient(0deg,transparent 0 15px,rgba(163,197,133,.20) 15px 18px),repeating-linear-gradient(90deg,transparent 0 31px,rgba(163,197,133,.20) 31px 34px);opacity:.55}
+ .lamp{position:absolute;bottom:150px;width:7px;height:7px;background:#ffd76a;box-shadow:0 0 14px #ffd76a}
+ header{position:relative;display:flex;justify-content:space-between;padding:20px 26px;font-size:12px;letter-spacing:.22em;color:#a9bf97;z-index:3}
+ .logo{font-size:19px;font-weight:900;letter-spacing:.18em;color:#eef3df;text-shadow:0 0 14px rgba(242,182,61,.9)}
+ .logo span{color:#f2b63d}
+ main{position:relative;z-index:2;display:grid;place-items:center;height:calc(100vh - 70px)}
+ .card{width:min(640px,92vw);background:rgba(4,14,28,.88);border:2px solid #3d5230;box-shadow:0 0 0 4px rgba(242,182,61,.12),0 18px 50px rgba(0,0,0,.55);padding:26px 28px 22px;text-align:center}
+ .tag{display:inline-block;border:1px solid #f2b63d;color:#eac26a;padding:5px 12px;font-size:11px;letter-spacing:.24em;margin-bottom:16px}
+ h1{font-size:30px;line-height:1.25;letter-spacing:.02em;color:#eef3df;margin-bottom:10px}
+ h1 em{font-style:normal;color:#f2b63d}
+ .sub{font-size:13px;color:#b7c9a3;line-height:1.7;margin-bottom:20px}
+ .modes{display:flex;gap:8px;justify-content:center;margin-bottom:18px}
+ .mode{border:1px solid #3d5230;color:#b7c9a3;padding:7px 14px;font-size:12px;letter-spacing:.14em}
+ .mode.sel{border-color:#f2b63d;color:#eef3df;background:rgba(242,182,61,.14)}
+ .row{display:flex;gap:10px;margin-bottom:12px}
+ .field{flex:1;text-align:left}
+ label{display:block;font-size:11px;letter-spacing:.18em;color:#a9bf97;margin-bottom:6px}
+ input{width:100%;background:#0d110b;border:2px solid #3d5230;color:#eef3df;padding:12px;font-family:inherit;font-size:15px;outline:none}
+ input:focus{border-color:#f2b63d;box-shadow:0 0 12px rgba(242,182,61,.45)}
+ .btns{display:flex;gap:10px}
+ button{flex:1;padding:14px;font-family:inherit;font-weight:900;letter-spacing:.14em;font-size:14px;cursor:pointer}
+ .primary{background:#f2b63d;color:#141005;border:2px solid #eac26a;box-shadow:0 0 18px rgba(242,182,61,.5)}
+ .ghost{background:transparent;color:#d8e6c8;border:2px solid #3d5230}
+ .note{font-size:11px;color:#8aa476;margin-top:14px;letter-spacing:.06em}
+ .strip{position:absolute;left:26px;right:26px;bottom:18px;z-index:3}
+ .strip .labels{display:flex;justify-content:space-between;font-size:10px;letter-spacing:.22em;color:#a9bf97;margin-bottom:7px}
+ .bar{height:10px;background:linear-gradient(90deg,#5b6d49,#7fa05c,#a3c585,#d9b84a,#f2b63d,#ffc95e)}
+</style></head><body>
+<div class="moon"></div><div class="skyline"></div>
+<div class="lamp" style="left:12%"></div><div class="lamp" style="left:66%"></div><div class="lamp" style="left:84%"></div>
+<header><div class="logo">GEO<span>HIDE</span>NSEEK</div><div>2–10 PLAYERS · NO SIGN-UP</div></header>
+<main><section class="card">
+<div class="tag">STREET VIEW · MULTIPLAYER</div>
+<h1>One player hides on a real street.<br><em>Can the seekers find them?</em></h1>
+<p class="sub">Pick a spot in Google Street View and lock it in. Everyone else gets the view from your hide and must guess where in the world you are.</p>
+<div class="modes"><span class="mode sel">CLASSIC</span><span class="mode">1V1</span><span class="mode">TEAMS</span></div>
+<div class="row">
+<div class="field"><label>YOUR NAME</label><input placeholder="e.g. Sam"></div>
+<div class="field"><label>ROOM CODE</label><input placeholder="ABC123" style="text-transform:uppercase"></div>
+</div>
+<div class="btns"><button class="ghost">JOIN ROOM</button><button class="primary">START HUNT ▸</button></div>
+<p class="note">PLAY AGAINST A BOT IF YOU ARE ON YOUR OWN</p>
+</section></main>
+<div class="strip"><div class="labels"><span>MISS</span><span>PARTIAL</span><span>FOUND</span></div><div class="bar"></div></div>
+</body></html>

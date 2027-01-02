@@ -1,0 +1,44 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Concept 2 — Dark Tactical Spy HUD</title>
+<style>
+  *{box-sizing:border-box;margin:0;font-family:ui-monospace,"SF Mono",Menlo,monospace}
+  body{background:#0b0e0a;color:#d8e6c8;height:100vh;display:flex;flex-direction:column;overflow:hidden}
+  header{height:56px;display:flex;align-items:center;gap:18px;padding:0 18px;border-bottom:1px solid #33402a;background:#10140e}
+  .logo{font-weight:800;letter-spacing:.14em;color:#f2b63d}
+  .timer{margin:0 auto;color:#f2b63d;border:1px solid #6b551d;padding:6px 16px;font-weight:800}
+  .room{font-size:13px;color:#9db38c}
+  main{flex:1;display:flex;gap:12px;padding:12px}
+  aside{width:235px;border:1px solid #33402a;background:#10140e;padding:14px;position:relative}
+  aside:before,aside:after,.frame:before,.frame:after{content:"";position:absolute;width:16px;height:16px;border:2px solid #f2b63d}
+  aside:before{left:-2px;top:-2px;border-right:0;border-bottom:0} aside:after{right:-2px;bottom:-2px;border-left:0;border-top:0}
+  aside h3{font-size:11px;letter-spacing:.22em;color:#8aa476;margin-bottom:12px}
+  .hider{border:1px solid #2b3822;padding:10px;margin-bottom:8px;font-size:13px;display:flex;justify-content:space-between}
+  .hider.sel{border-color:#f2b63d;background:#1b2113;color:#f2b63d}
+  .stage{flex:1;position:relative;border:1px solid #33402a;overflow:hidden}
+  .sky{position:absolute;inset:0;background:linear-gradient(#26343c 0 40%,#3d4c42 40% 46%,#141a17 46%)}
+  .buildings{position:absolute;left:0;right:0;top:32%;height:24%;background:repeating-linear-gradient(90deg,#2e3b33 0 80px,#223028 80px 140px,#37463b 140px 210px)}
+  .road{position:absolute;left:35%;right:35%;bottom:0;height:46%;background:linear-gradient(#20261f,#0d100d);clip-path:polygon(38% 0,62% 0,100% 100%,0 100%)}
+  .tag{position:absolute;top:12px;left:12px;background:#0b0e0a;border:1px solid #f2b63d;color:#f2b63d;padding:6px 10px;font-size:12px;letter-spacing:.14em}
+  .coords{position:absolute;top:12px;right:12px;font-size:12px;color:#cfe3b4;background:rgba(11,14,10,.85);padding:6px 10px;border:1px solid #33402a}
+  .radar{position:absolute;right:16px;bottom:16px;width:160px;height:160px;border-radius:50%;border:2px solid #f2b63d;background:
+    radial-gradient(circle,transparent 0 32%,rgba(242,182,61,.35) 32% 33%,transparent 33% 62%,rgba(242,182,61,.35) 62% 63%,transparent 63%),
+    linear-gradient(rgba(242,182,61,.3),rgba(242,182,61,.3)) 50%/2px 100% no-repeat,#0d120b}
+  .radar i{position:absolute;left:64%;top:32%;width:10px;height:10px;border-radius:50%;background:#f2b63d;box-shadow:0 0 10px #f2b63d}
+  .bar{position:absolute;left:14px;bottom:14px;display:flex;gap:10px}
+  .btn{background:#f2b63d;color:#141005;border:0;padding:12px 22px;font-weight:900;letter-spacing:.12em;cursor:pointer;font-family:inherit}
+  .ghost{background:#10140e;color:#d8e6c8;border:1px solid #5b6d49;padding:12px 16px;font-family:inherit}
+  .scan{position:absolute;inset:0;background:repeating-linear-gradient(transparent 0 3px,rgba(0,0,0,.14) 3px 4px);pointer-events:none}
+</style></head><body>
+<header><div class="logo">GEOHIDENSEEK // OPS</div><div style="font-size:13px;color:#9db38c">STATUS: SEEKING</div>
+<div class="timer">02:41</div><div class="room">ROOM KY7QX2 · NET SECURE</div></header>
+<main>
+<aside><h3>TARGETS — 4</h3>
+<div class="hider sel"><span>● MAYA</span><span>FOUND</span></div>
+<div class="hider"><span>● JONAS</span><span>—</span></div>
+<div class="hider"><span>● PRIYA</span><span>—</span></div>
+<div class="hider"><span>● TOM</span><span>—</span></div>
+<p style="font-size:12px;color:#8aa476;margin-top:14px;line-height:1.7">SURVEILLANCE FEED 04<br>ROAM ADJACENT PANOS.<br>CONFIRM COORDS BEFORE LOCK.</p></aside>
+<section class="stage"><div class="sky"></div><div class="buildings"></div><div class="road"></div><div class="scan"></div>
+<div class="tag">FEED: MAYA — UNMARKED STREET</div><div class="coords">48.8566° N · 2.3522° E</div>
+<div class="radar"><i></i></div>
+<div class="bar"><button class="ghost">SET THEORY PIN</button><button class="btn">LOCK GUESS ▸</button></div>
+</section></main></body></html>

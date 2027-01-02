@@ -1,0 +1,38 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Krillion-style — Results</title>
+<style>
+ *{box-sizing:border-box;margin:0;font-family:ui-monospace,"SF Mono",Menlo,Consolas,monospace}
+ body{height:100vh;overflow:hidden;color:#e6eed6;background:
+  radial-gradient(circle at 82% 16%,rgba(255,255,255,.5) 0 1.5px,transparent 2px),
+  radial-gradient(circle at 12% 28%,rgba(255,255,255,.4) 0 1px,transparent 2px),
+  linear-gradient(#1a2612 0%,#10160b 45%,#070905 100%)}
+ .skyline{position:absolute;left:0;right:0;bottom:0;height:130px;background:repeating-linear-gradient(90deg,#0a0f08 0 84px,#080b06 84px 150px,#0e1409 150px 230px)}
+ main{position:relative;z-index:2;display:grid;place-items:center;height:100vh}
+ .card{width:min(660px,94vw);background:rgba(4,14,28,.92);border:2px solid #3d5230;box-shadow:0 0 0 4px rgba(242,182,61,.12),0 18px 50px rgba(0,0,0,.55);padding:26px 28px 22px}
+ .top{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}
+ .tag{border:1px solid #f2b63d;color:#eac26a;padding:5px 12px;font-size:11px;letter-spacing:.24em}
+ .round{font-size:11px;letter-spacing:.2em;color:#a9bf97}
+ h1{font-size:28px;text-align:center;margin:8px 0 4px}
+ .total{text-align:center;color:#b7c9a3;font-size:13px;letter-spacing:.16em;margin-bottom:18px}
+ .total b{color:#eac26a;font-size:20px}
+ .strip{height:12px;background:linear-gradient(90deg,#5b6d49,#7fa05c,#a3c585,#d9b84a,#f2b63d,#ffc95e);margin-bottom:18px}
+ .rowline{display:flex;align-items:center;gap:14px;border:2px solid #3d5230;background:#0d110b;padding:12px 14px;margin-bottom:9px}
+ .tier{font-weight:900;letter-spacing:.12em;padding:6px 12px;font-size:12px;min-width:112px;text-align:center}
+ .found{background:#a3c585;color:#02130b}.partial{background:#f2b63d;color:#1c1503}.miss{background:#5b6d49;color:#e2e8f0}
+ .who{flex:1}.who b{font-size:16px}.who small{display:block;color:#a9bf97;font-size:11px;margin-top:3px;letter-spacing:.1em}
+ .pts{font-size:18px;font-weight:900;color:#eac26a}
+ .btns{display:flex;gap:10px;margin-top:18px}
+ button{flex:1;padding:14px;font-family:inherit;font-weight:900;letter-spacing:.14em;font-size:14px;cursor:pointer}
+ .primary{background:#f2b63d;color:#141005;border:2px solid #eac26a;box-shadow:0 0 18px rgba(242,182,61,.5)}
+ .ghost{background:transparent;color:#d8e6c8;border:2px solid #3d5230;flex:.6}
+</style></head><body><div class="skyline"></div>
+<main><section class="card">
+<div class="top"><span class="tag">ROUND COMPLETE</span><span class="round">ROUND 3 · WORLD</span></div>
+<h1>How close did you get?</h1>
+<div class="total">SEEKER TOTAL&nbsp; <b>1,640 PTS</b></div>
+<div class="strip"></div>
+<div class="rowline"><span class="tier found">FOUND</span><div class="who"><b>Maya</b><small>0.42 KM AWAY</small></div><span class="pts">1,000</span></div>
+<div class="rowline"><span class="tier partial">PARTIAL</span><div class="who"><b>Jonas</b><small>18.6 KM AWAY</small></div><span class="pts">640</span></div>
+<div class="rowline"><span class="tier miss">MISS</span><div class="who"><b>Priya</b><small>312 KM AWAY</small></div><span class="pts">0</span></div>
+<div class="rowline"><span class="tier found">SURVIVED</span><div class="who"><b>Tom</b><small>NEVER FOUND</small></div><span class="pts">+500</span></div>
+<div class="btns"><button class="ghost">LOBBY</button><button class="primary">NEXT ROUND ▸</button></div>
+</section></main></body></html>

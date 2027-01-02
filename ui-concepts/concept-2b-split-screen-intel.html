@@ -1,0 +1,47 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><title>2B — Split-Screen Intel</title>
+<style>
+ *{box-sizing:border-box;margin:0;font-family:ui-monospace,"SF Mono",Menlo,monospace}
+ body{background:#0b0e0a;color:#d8e6c8;height:100vh;display:flex;flex-direction:column;overflow:hidden}
+ header{height:54px;display:flex;align-items:center;gap:18px;padding:0 18px;border-bottom:1px solid #33402a;background:#10140e}
+ .logo{font-weight:800;letter-spacing:.16em;color:#f2b63d;font-size:15px}
+ .timer{margin:0 auto;border:1px solid #f2b63d;color:#f2b63d;padding:6px 18px;font-weight:800}
+ .room{font-size:12px;color:#9db38c}
+ main{flex:1;display:flex;gap:12px;padding:12px}
+ .stage{flex:1.55;position:relative;border:1px solid #33402a;overflow:hidden;background:#1a2226}
+ .sky{position:absolute;inset:0;background:linear-gradient(#3b4a54 0 38%,#7c8a90 38% 44%,#2a332c 44%)}
+ .buildings{position:absolute;left:0;right:0;top:30%;height:27%;background:repeating-linear-gradient(90deg,#4b595f 0 95px,#3a454b 95px 180px,#57636a 180px 270px)}
+ .windows{position:absolute;left:0;right:0;top:33%;height:20%;opacity:.7;background:repeating-linear-gradient(90deg,transparent 0 24px,#f5cf7d 24px 32px,transparent 32px 62px);background-size:100% 14px}
+ .road{position:absolute;left:36%;right:36%;bottom:0;height:47%;background:linear-gradient(#3a403c,#151917);clip-path:polygon(38% 0,62% 0,100% 100%,0 100%)}
+ .tag{position:absolute;top:12px;left:12px;background:rgba(10,13,9,.88);border:1px solid #f2b63d;color:#f2b63d;padding:6px 11px;font-size:12px;letter-spacing:.12em}
+ .side{width:340px;display:flex;flex-direction:column;gap:12px}
+ .panel{border:1px solid #33402a;background:#10140e;padding:12px}
+ .panel h3{font-size:11px;letter-spacing:.22em;color:#9db38c;margin-bottom:10px}
+ .map{height:230px;position:relative;border:1px solid #33402a;background:
+   linear-gradient(24deg,transparent 47%,#7d9267 47% 49%,transparent 49%),
+   linear-gradient(108deg,transparent 62%,#7d9267 62% 64%,transparent 64%),
+   linear-gradient(82deg,transparent 30%,#55684a 30% 32%,transparent 32%),#131a10}
+ .pin{position:absolute;left:57%;top:34%;width:12px;height:12px;border-radius:50%;background:#f2b63d;box-shadow:0 0 12px #f2b63d}
+ .ring{position:absolute;left:47%;top:16%;width:96px;height:96px;border-radius:50%;border:1.5px dashed rgba(242,182,61,.7)}
+ .row{display:flex;justify-content:space-between;font-size:12px;padding:5px 0;border-bottom:1px dotted #33402a}
+ .bar{height:14px;border:1px solid #55684a;margin-top:8px}.bar i{display:block;height:100%;width:68%;background:#f2b63d}
+ .targets{display:flex;gap:8px;flex-wrap:wrap}
+ .chip{border:1px solid #55684a;padding:7px 11px;font-size:12px}.chip.sel{border-color:#f2b63d;color:#f2b63d}
+ .btn{flex:1;background:#f2b63d;color:#141005;border:0;padding:13px;font-weight:900;letter-spacing:.12em;font-family:inherit;cursor:pointer}
+ .ghost{background:#10140e;color:#d8e6c8;border:1px solid #5b6d49;padding:13px 16px;font-family:inherit}
+ .btns{display:flex;gap:10px}
+</style></head><body>
+<header><div class="logo">GEOHIDENSEEK // OPS</div><div style="font-size:12px;color:#9db38c">STATUS: SEEKING</div>
+<div class="timer">02:41</div><div class="room">ROOM KY7QX2</div></header>
+<main>
+<section class="stage"><div class="sky"></div><div class="buildings"></div><div class="windows"></div><div class="road"></div>
+<div class="tag">FEED: MAYA — UNMARKED STREET</div></section>
+<div class="side">
+<div class="panel"><h3>TARGETS</h3><div class="targets">
+<span class="chip sel">● MAYA — FOUND</span><span class="chip">● JONAS</span><span class="chip">● PRIYA</span><span class="chip">● TOM</span></div></div>
+<div class="panel"><h3>THEORY MAP — DROP PIN TO GUESS</h3><div class="map"><div class="ring"></div><div class="pin"></div></div></div>
+<div class="panel"><h3>INTEL READOUT</h3>
+<div class="row"><span>HEADING</span><span>NE · 48°</span></div>
+<div class="row"><span>THEORY PIN</span><span>48.8512° N · 2.3390° E</span></div>
+<div class="row"><span>CONFIDENCE</span><span>68%</span></div><div class="bar"><i></i></div></div>
+<div class="btns"><button class="ghost">SET THEORY PIN</button><button class="btn">LOCK GUESS ▸</button></div>
+</div></main></body></html>

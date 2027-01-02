@@ -1,0 +1,44 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Concept 5 — Neon Esports</title>
+<style>
+  *{box-sizing:border-box;margin:0;font-family:"Arial Black","Avenir Next",system-ui,sans-serif}
+  body{background:#07060f;color:#e8ecff;height:100vh;display:flex;flex-direction:column;overflow:hidden}
+  header{height:62px;display:flex;align-items:center;gap:20px;padding:0 20px;background:linear-gradient(90deg,#120a2e,#07060f 60%,#120a2e);border-bottom:2px solid #22d3ee}
+  .logo{font-size:21px;letter-spacing:.04em}.logo span{color:#22d3ee;text-shadow:0 0 12px #22d3ee}
+  .timer{margin:0 auto;font-size:28px;color:#67e8f9;text-shadow:0 0 16px #22d3ee;font-variant-numeric:tabular-nums}
+  .room{font-size:12px;color:#a5b4fc;letter-spacing:.14em}
+  main{flex:1;display:flex;gap:14px;padding:14px}
+  aside{width:238px;background:rgba(18,10,46,.85);border:1px solid #312e81;clip-path:polygon(0 0,100% 0,100% 92%,88% 100%,0 100%);padding:16px}
+  aside h3{font-size:12px;letter-spacing:.24em;color:#f472b6;margin-bottom:14px}
+  .hider{display:flex;justify-content:space-between;padding:11px 12px;margin-bottom:9px;background:rgba(34,211,238,.07);border-left:3px solid #312e81;font-size:14px}
+  .hider.sel{border-left-color:#f472b6;background:rgba(244,114,182,.14)}
+  .pts{color:#67e8f9}
+  .stage{flex:1;position:relative;overflow:hidden;border:1px solid #312e81;clip-path:polygon(0 0,calc(100% - 26px) 0,100% 26px,100% 100%,0 100%)}
+  .sky{position:absolute;inset:0;background:linear-gradient(#1b1145 0 38%,#4c1d95 38% 46%,#0b0714 46%)}
+  .buildings{position:absolute;left:0;right:0;top:30%;height:27%;background:
+    repeating-linear-gradient(90deg,#251457 0 80px,#1a0f42 80px 150px,#2d1666 150px 230px),
+    repeating-linear-gradient(0deg,transparent 0 14px,rgba(103,232,249,.55) 14px 16px);box-shadow:inset 0 -18px 30px rgba(34,211,238,.35)}
+  .road{position:absolute;left:35%;right:35%;bottom:0;height:47%;background:linear-gradient(#120826,#05030d);clip-path:polygon(38% 0,62% 0,100% 100%,0 100%);border-top:2px solid #22d3ee}
+  .tag{position:absolute;top:14px;left:14px;background:#f472b6;color:#16041c;padding:7px 13px;font-size:12px;letter-spacing:.14em}
+  .map{position:absolute;right:16px;bottom:16px;width:208px;height:148px;background:
+    linear-gradient(112deg,transparent 46%,#22d3ee 46% 49%,transparent 49%),
+    linear-gradient(18deg,transparent 58%,#f472b6 58% 61%,transparent 61%),#0d0921;border:1.5px solid #22d3ee;box-shadow:0 0 18px rgba(34,211,238,.45)}
+  .pin{position:absolute;left:55%;top:34%;width:13px;height:13px;border-radius:50%;background:#f472b6;box-shadow:0 0 14px #f472b6}
+  .bar{position:absolute;left:16px;bottom:16px;display:flex;gap:10px}
+  .btn{background:linear-gradient(90deg,#22d3ee,#818cf8);color:#05030d;border:0;padding:14px 26px;font-size:16px;font-family:inherit;cursor:pointer;clip-path:polygon(10px 0,100% 0,calc(100% - 10px) 100%,0 100%)}
+  .ghost{background:transparent;color:#e8ecff;border:1.5px solid #6366f1;padding:13px 18px;font-family:inherit;font-size:13px}
+  .live{position:absolute;right:16px;top:14px;color:#fda4af;font-size:12px;letter-spacing:.2em}
+</style></head><body>
+<header><div class="logo">GEO<span>HIDE</span>NSEEK</div><div style="font-size:12px;color:#a5b4fc;letter-spacing:.18em">ROUND 3 · SEEKING</div>
+<div class="timer">02:41</div><div class="room">ROOM KY7QX2 · LIVE</div></header>
+<main>
+<aside><h3>TARGETS // LIVE</h3>
+<div class="hider sel"><span>MAYA</span><span class="pts">1000 PTS</span></div>
+<div class="hider"><span>JONAS</span><span>···</span></div>
+<div class="hider"><span>PRIYA</span><span>···</span></div>
+<div class="hider"><span>TOM</span><span>···</span></div>
+<p style="font-family:system-ui;font-size:13px;color:#a5b4fc;margin-top:16px;line-height:1.6">Roam the scene. Drop your theory pin.<br>One wrong lock can cost the round.</p></aside>
+<section class="stage"><div class="sky"></div><div class="buildings"></div><div class="road"></div>
+<div class="tag">NOW VIEWING: MAYA</div><div class="live">● LIVE FEED</div>
+<div class="map"><div class="pin"></div></div>
+<div class="bar"><button class="ghost">THEORY PIN</button><button class="btn">LOCK GUESS</button></div>
+</section></main></body></html>
